@@ -24,6 +24,7 @@ A New Year countdown where a 27-layer croissant bakes one layer at a time. One H
 | `B` | 換麵包：可頌、法國麵包、吐司、甜甜圈、菠蘿麵包 |
 | `C` | 聽電腦：直接用電腦正在播的音樂抓拍子，比麥克風準。瀏覽器會請你選來源，記得勾「分享音訊」 |
 | `M` | 聽現場：用麥克風抓拍子，可頌跟著跳。`↑` `↓` 調靈敏度，`←` `→` 延後或提早，踩到反拍時跟著音樂按一下空白鍵。聲音只在你的電腦上分析，不錄音、不上傳 |
+| `G` | 曲風：平常自動判斷是抒情、嘻哈、舞曲還是搖滾，各有四種舞步；按一下可以鎖定其中一種。它是聽音色和鼓點猜的，不是認歌，會有猜錯的時候 |
 | `D` | 彩排最後 13 秒，再按一次結束 |
 
 也可以用網址設定：`?to=2027-12-31T22:00` 指定終點，`?demo=15` 從倒數 15 秒開始。
@@ -44,3 +45,5 @@ A New Year countdown where a 27-layer croissant bakes one layer at a time. One H
 
 - [Bagel Fat One](licenses/OFL-Bagel-Fat-One.txt)
 - [Noto Sans TC](licenses/OFL-Noto-Sans-TC.txt)
+
+曲風判斷的權重是用 [GTZAN](https://huggingface.co/datasets/sanchit-gandhi/gtzan) 資料集的歌曲算出來的，本專案不包含任何歌曲。

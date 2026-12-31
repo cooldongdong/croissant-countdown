@@ -85,13 +85,14 @@ body:not(.awake) #dough{cursor:none}
 <button id="bread">換麵包</button>
 <button id="sys" class="ear" aria-pressed="false">聽電腦</button>
 <button id="mic" class="ear" aria-pressed="false">聽現場</button>
+<button id="mood">曲風：自動</button>
 <button id="set">設定時間</button>
 <button id="demo">彩排</button>
 <button id="full">全螢幕</button>
 </div>
 <script>
 /* 要改倒數終點就改這裡，或在網址加 ?to=2026-12-31T22:00
-   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、O 烤箱聲、B 換麵包、C 聽電腦、M 聽現場、↑↓ 靈敏度、←→ 延後或提早、空白鍵 指定拍點、T 設定時間。倒數聲沒有開關，一定會響 */
+   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、O 烤箱聲、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、↑↓ 靈敏度、←→ 延後或提早、空白鍵 指定拍點、T 設定時間。倒數聲沒有開關，一定會響 */
 const DEFAULT_TO = '2027-01-01T00:00:00+08:00';
 const BAKE_HOURS = 12;          // 終點前幾小時進爐
 const LAYERS = 27;
@@ -751,6 +752,78 @@ function beatTracker(hz) {                         // hz：每個頻率格的寬
   };
 }
 
+/* 這段音樂是什麼感覺：抒情、嘻哈、舞曲、搖滾。
+   不是認歌，是看低音多重、多吵多滿、起伏多大、鼓點落在哪裡，再用一組事先算好的權重比較四種哪個最像 */
+const MOODS = {soft: '抒情', hip: '嘻哈', dance: '舞曲', rock: '搖滾'}, MOOD_IDS = Object.keys(MOODS);
+const MOOD_W = {                                   // 現場有回音和人聲，所以麥克風另外用一組
+  sys: [
+    [0.38, -0.85, 0.13, -0.53, -2.53, 1, 0.49, -0.57, -2.82, -3.88, 0.65, 0.26, -0.31, -1.52, -0.18, -0.76],
+    [1.21, -1.17, -0.24, 0.47, 0.22, 0.7, -0.14, 4.04, 0.98, 0.13, -1.47, -3.59, -1.14, 2.84, -0.56, -4.48],
+    [-0.47, -0.26, 0.3, -0.27, 1.57, -0.3, -0.49, -0.27, 2.39, 3.88, 1.01, 4.87, 2.72, 0.95, -1.54, -2.47],
+    [-1.12, 2.27, -0.18, 0.34, 0.74, -1.4, 0.14, -3.2, -0.56, -0.13, -0.19, -1.54, -1.27, -2.26, 2.28, 7.71]],
+  mic: [
+    [1.49, -1.59, 0.24, -0.18, -3.18, 1.97, 0.68, -4.07, -4.85, -2.86, 0.39, -0.2, -3.42, -0.47, -1.22, 3.67],
+    [1.4, -1.3, -0.74, 0.55, 0.3, -0.23, 0.2, 7.44, 1.27, -0.79, -0.9, -2.6, 0.31, 4.28, -1.33, -7.81],
+    [-0.94, 0.28, 0.49, -1.19, 2.4, -0.34, -0.32, 0.51, 2.87, 4.12, 0.45, 5.33, 3.33, -0.05, -0.01, -3.4],
+    [-1.95, 2.61, 0.01, 0.82, 0.48, -1.4, -0.56, -3.88, 0.71, -0.47, 0.05, -2.53, -0.22, -3.76, 2.56, 7.54]]
+};
+function moodSense(hz, W) {
+  const EDGE = [40, 150, 300, 1000, 2500, 5000, 8000];
+  const B = EDGE.slice(1).map((h, i) => [Math.max(1, Math.round(EDGE[i] / hz)), Math.max(2, Math.round(h / hz))]);
+  const LEN = 240, low = new Float32Array(LEN), high = new Float32Array(LEN);          // 最近 4 秒的低音與高音起音
+  let E, prev, V, M, flat, flux, conf, rhythm, kick, side, beats, heard, lowPk, count, clock, lastR, P;
+  let last = 0, quiet = 0, mood = null, want = null, wantAt = 0, moodAt = -99, peak = -90, now = -90;
+  const fresh = () => { E = prev = null; V = M = flat = conf = heard = lowPk = count = beats = side = lastR = 0; clock = null; flux = [0, 0, 0]; rhythm = [0, 0, 0, 0]; kick = [0, 0]; P = [.25, .25, .25, .25]; low.fill(0); high.fill(0); want = null; };
+  fresh();
+  const again = (x, k) => {                          // 隔 k 格再出現一次的程度
+    let m = 0; for (const v of x) m += v; m /= LEN;
+    let s = 0, z = 1e-3; for (let i = 0; i < LEN; i++) { const a = x[(count + i) % LEN] - m; z += a * a; if (i + k < LEN) s += a * (x[(count + i + k) % LEN] - m); }
+    return s / z * LEN / (LEN - k);
+  };
+  const near = (x, k) => Math.max(...[-2, -1, 0, 1, 2].map(d => again(x, Math.max(1, Math.round(k) + d))));
+  const features = () => {
+    const mid = 10 * Math.log10(10 ** (E[2] / 10) + 10 ** (E[3] / 10));
+    return [(E[0] - mid) / 10, (E[1] - mid) / 10, (E[3] - E[2]) / 10, (E[4] - mid) / 10, flat / 10, Math.sqrt(V) / 5, ...flux, conf, Math.min(...kick) / (Math.max(...kick) + 1e-9), ...rhythm].map(v => Math.max(-4, Math.min(4, v)));
+  };
+  return {
+    get mood() { return mood; }, get p() { return P; },
+    /* 現在這段在整首歌裡算多激烈，0 到 1 */
+    get drive() { return Math.min(1, Math.max(0, 1 + (now - peak + 2) / 12)); },
+    push(d, t, hit, beat) {
+      const dt = Math.min(.1, Math.max(.001, t - last)); last = t;
+      const e = B.map(([i, j]) => { let s = 0; for (let k = i; k < j; k++) s += 10 ** (Math.max(-120, d[k]) / 10); return s + 1e-12; });
+      const all = 10 * Math.log10(e.reduce((x, y) => x + y));
+      if (all < -72) { quiet += dt; if (quiet > 2.5 && heard) { fresh(); peak = now = -90; } return; }        // 停了一陣子就當作換歌
+      quiet = 0; heard += dt; const a = Math.max(dt / 4, dt / (heard + .01));
+      const l = e.map(x => 10 * Math.log10(x));
+      let g = 0, m = 0, n = 0; for (let k = B[2][0]; k < B[5][1]; k++) { const v = Math.max(-120, d[k]); g += v; m += 10 ** (v / 10); n++; }
+      flat += (g / n - 10 * Math.log10(m / n + 1e-12) - flat) * a;
+      E = E || l.slice(); l.forEach((x, i) => E[i] += (x - E[i]) * a);
+      M += (all - M) * a; V += ((all - M) ** 2 - V) * a;
+      now = now < -89 ? all : now + (all - now) * dt / 1.5; peak = Math.max(peak - dt * .05, now);
+      const up = i => prev ? Math.max(0, l[i] - prev[i]) : 0;
+      if (prev) [[0, 0], [2, 3], [4, 5]].forEach(([i, j], q) => { let s = 0; for (let k = i; k <= j; k++) s += Math.min(20, up(k)); flux[q] += (s / (j - i + 1) - flux[q]) * a; });
+      if (clock === null) clock = t;
+      const ln = Math.min(15, up(0)), hn = prev ? Math.min(15, Math.max(0, (l[4] + l[5] - prev[4] - prev[5]) / 2)) : 0;
+      while (clock <= t) { low[count % LEN] = ln; high[count % LEN] = hn; count++; clock += 1 / 60; }
+      prev = l; conf += (beat.conf - conf) * a;
+      lowPk = Math.max(lowPk * Math.exp(-dt / .08), 10 ** (l[0] / 20)); if (hit) side = beats++ % 2;           // 單數拍和雙數拍的低音分開記
+      kick[side] += (lowPk - kick[side]) * Math.min(1, dt / 2);
+      if (t - lastR < .5 || count < LEN) return;
+      lastR = t;
+      if (beat.period) { const p = beat.period * 60; [near(low, p), near(low, p * 2), near(high, p / 2), near(high, p)].forEach((v, i) => rhythm[i] += (v - rhythm[i]) * .15); }
+      if (heard < 5) return;
+      const x = features(), s = W.map(w => x.reduce((z, v, j) => z + v * w[j], w[x.length])), top = Math.max(...s), ex = s.map(v => Math.exp(v - top)), sum = ex.reduce((x, y) => x + y);
+      P = P.map((v, i) => v + (ex[i] / sum - v) * .22);
+      const i = P.indexOf(Math.max(...P)), id = MOOD_IDS[i];
+      if (id === mood || (mood && P[i] < P[MOOD_IDS.indexOf(mood)] + .15)) { want = null; return; }          // 要明顯更像、而且持續一陣子，才換
+      if (want !== id) { want = id; wantAt = t; }
+      if (t - wantAt >= (mood ? 2 : .9) && t - moodAt > 6) { mood = id; moodAt = t; want = null; }
+    },
+    features
+  };
+}
+
 /* ---------- 聽拍子：來源可以是現場（麥克風）或電腦正在播的聲音 ----------
    只在這台電腦上即時分析，不錄音、不上傳。
    跟上節奏之後是「預測下一拍」而不是「聽到才動」，所以不會慢半拍 */
@@ -794,17 +867,17 @@ async function flipEar(kind) {
     const src = ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks())), an = ac.createAnalyser();
     an.fftSize = 1024; an.smoothingTimeConstant = 0; src.connect(an);
     lead = Math.min(.3, Math.max(-.1, +(localStorage[LEAD_KEY[kind]] ?? LEAD_DEFAULT[kind])));
-    mic = {kind, stream, src, an, data: new Float32Array(an.frequencyBinCount), beat: beatTracker(ac.sampleRate / an.fftSize), since: performance.now(), last: 0};
+    mic = {kind, stream, src, an, data: new Float32Array(an.frequencyBinCount), beat: beatTracker(ac.sampleRate / an.fftSize), sense: moodSense(ac.sampleRate / an.fftSize, MOOD_W[kind]), since: performance.now(), last: 0};
     const mine = mic; stream.getTracks().forEach(t => t.onended = () => { if (mic === mine) closeMic(); });
   } catch (e) {
     note(e.name === 'NoAudio' ? '沒有勾到「分享音訊」' : kind === 'sys' ? (e.name === 'NotAllowedError' ? '沒有選來源，或沒有權限' : e.name === 'NotReadableError' ? '要到系統設定允許 Chrome 錄製螢幕與聲音' : '這個瀏覽器聽不到電腦聲音')
       : e.name === 'NotAllowedError' ? '瀏覽器沒有允許麥克風' : e.name === 'NotFoundError' ? '找不到麥克風' : '麥克風打不開', kind);
   }
-  micBusy = false; micLabel();
+  micBusy = false; micLabel(); moodLabel();
 }
 function closeMic() {
   if (!mic) return;
-  mic.stream.getTracks().forEach(t => t.stop()); mic.src.disconnect(); mic = null; micLabel();
+  mic.stream.getTracks().forEach(t => t.stop()); mic.src.disconnect(); mic = null; micLabel(); moodLabel();
 }
 function note(text, on = mic?.kind || 'mic') { micNote = text; micNoteOn = on; clearTimeout(micNoteTimer); micNoteTimer = setTimeout(() => { micNote = ''; micLabel(); }, 3000); micLabel(); }
 function micLabel() {
@@ -820,34 +893,70 @@ function listen(now) {
   if (!mic || now - mic.last < 12 || now - mic.since < 250) return;      // 最開頭的緩衝還是空的
   mic.last = now;
   mic.an.getFloatFrequencyData(mic.data);
-  const power = mic.beat.push(mic.data, now / 1000, lead, sens);
+  const power = mic.beat.push(mic.data, now / 1000, lead, sens), before = mic.sense.mood;
+  mic.sense.push(mic.data, now / 1000, power, mic.beat);
+  if (mic.sense.mood !== before) moodLabel();
   if (power) beatHit(now, power);
   $(mic.kind).style.setProperty('--hit', grooving() ? (hitPow * Math.exp(-(now - hitAt) / 110)).toFixed(3) : 0);
 }
 function beatHit(now, power) {
   hitAt = now; hitPow = power; hitSide = -hitSide; beatN++;
-  if (grooving() && power > .7 && beatN % 2) burst(innerWidth / 2 + (Math.random() - .5) * innerWidth * .3, innerHeight * .4, 4, .35);
+  if (!grooving() || power <= .7) return;
+  const m = moodNow(), high = mic.sense.drive > .85, side = innerWidth / 2 + (Math.random() - .5) * innerWidth * .3;   // 抒情不掉屑，舞曲副歌掉最多
+  if (m === 'dance' && high && beatN % 8 === 0) burst(innerWidth / 2, innerHeight * .4, 30, .55);
+  else if (m === 'rock' ? high || beatN % 2 : m === 'dance' ? beatN % 2 : m === 'hip' && beatN % 4 === 0) burst(side, innerHeight * .4, m === 'rock' ? 6 : 4, .35);
 }
 // 最後 10 秒和配樂期間照原本的演出走；配樂播完後繼續跟著現場跳
 const grooving = () => !!mic && !calm && !finalN && (!done || Date.now() - to > (TRACK - LEAD) * 1000);
-/* 舞步：每 8 拍自動換一種。B 是連續的拍數（整數＝拍點），d 是拍點的衝擊，air 是兩拍之間騰空的程度，c 在每一拍左右交替 */
+/* 舞步：四種感覺各有一組，每 8 拍自動換下一種。
+   B 是連續的拍數（整數＝拍點），d 是拍點的衝擊，air 是兩拍之間騰空的程度，c 在每一拍左右交替，snap 是頓一下的 c，slow 是四拍一來回 */
 const MOVES = {
-  bounce: ({d, air}) => ({hop: .10 * air, sq: .20 * d}),                                   // 彈跳壓扁
-  rock:   ({d, c}) => ({roll: .22 * c, pop: .06 * d}),                                     // 左右搖擺
-  spin:   ({B, air}) => { const u = B / 2 % 1; return {yaw: 6.28318 * u * u * (3 - 2 * u), hop: -.04 * Math.sin(Math.PI * u), pop: -.24 * Math.sin(Math.PI * u)}; },   // 兩拍轉一圈
-  slide:  ({d, air, c}) => ({x: .20 * c, roll: -.16 * c, hop: .05 * air, sq: .08 * d}),    // 滑步
-  nod:    ({d, air}) => ({nod: .50 * d, hop: .04 * air, pop: .05 * d}),                    // 點頭
-  twist:  ({d, c}) => ({yaw: .58 * c, pop: .06 * d}),                                      // 扭腰
-  stretch:({d, air}) => ({sq: .24 * d - .14 * air, hop: .03 * air}),                       // 伸縮
-  trio:   ({d, air, c}) => ({trio: 1, hop: .03 * air, roll: .16 * c, sq: .10 * d})         // 分身伴舞
+  soft: {
+    sway:   ({slow}) => ({roll: .17 * slow, x: .10 * slow}),                               // 慢慢搖
+    float:  ({B, slow}) => ({hop: .035 * Math.sin(Math.PI * B / 4), yaw: .30 * slow}),     // 飄
+    breathe:({slow}) => ({sq: .09 * slow, pop: .04 * slow}),                               // 呼吸
+    turn:   ({B, slow}) => ({yaw: .75 * Math.sin(Math.PI * B / 4), roll: .06 * slow})      // 慢慢轉頭
+  },
+  hip: {
+    nod:    ({d, air}) => ({nod: .50 * d, hop: .03 * air, pop: .05 * d}),                  // 點頭
+    step:   ({d, snap}) => ({roll: .20 * snap, hop: -.03 * d, sq: .10 * d}),               // 左右頓
+    drop:   ({d, snap}) => ({sq: .28 * d, hop: -.04 * d, yaw: .22 * snap}),                // 壓低
+    slide:  ({d, air, snap}) => ({x: .20 * snap, roll: -.14 * snap, hop: .04 * air, sq: .08 * d})      // 滑步
+  },
+  dance: {
+    bounce: ({d, air}) => ({hop: .10 * air, sq: .20 * d}),                                 // 彈跳壓扁
+    spin:   ({B}) => { const u = B / 2 - Math.floor(B / 2); return {yaw: 6.28318 * u * u * (3 - 2 * u), hop: -.04 * Math.sin(Math.PI * u), pop: -.24 * Math.sin(Math.PI * u)}; },   // 兩拍轉一圈
+    trio:   ({d, air, c}) => ({trio: 1, hop: .03 * air, roll: .16 * c, sq: .10 * d}),      // 分身伴舞
+    twist:  ({d, c}) => ({yaw: .58 * c, pop: .06 * d})                                     // 扭腰
+  },
+  rock: {
+    bang:   ({d, air}) => ({nod: .80 * d, hop: .05 * air, sq: .06 * d}),                   // 甩頭
+    swing:  ({d, air, c}) => ({roll: .30 * c, hop: .02 * air, pop: .05 * d}),              // 大幅搖晃
+    shake:  ({B, d}) => ({x: .035 * d * Math.sin(B * 38), roll: .07 * d * Math.sin(B * 31), pop: .10 * d}),      // 震動
+    jump:   ({d, air, c}) => ({hop: .12 * air, sq: .24 * d, roll: .10 * c})                // 跳
+  }
 };
-const ORDER = Object.keys(MOVES).map(m => [Math.random(), m]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-function dance(B, d, air, level) {
-  const s = {B, d, air, c: Math.cos(Math.PI * B)}, n = Math.floor(B / 8), w = Math.min(1, B - n * 8), out = {on: 1, pop: .03 * level, hop: 0, yaw: 0, nod: 0, roll: 0, sq: 0, x: 0, trio: 0, air};
-  const add = (i, k) => { const m = MOVES[ORDER[((i % ORDER.length) + ORDER.length) % ORDER.length]](s); for (const f in m) out[f] += m[f] * k; };
-  add(n, w); if (w < 1 && n > 0) add(n - 1, 1 - w);     // 換舞步時用一拍的時間銜接
+const ORDER = {}, seq = {mood: '', cur: null, prev: null, at: 0, n: {soft: 0, hip: 0, dance: 0, rock: 0}};
+for (const m in MOVES) ORDER[m] = Object.keys(MOVES[m]).map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+let moodLock = '';                                 // 空的代表自動
+const moodNow = () => moodLock || mic?.sense.mood || 'dance';
+function dance(B, d, air, level, mood, drive = .7) {
+  const bar = Math.floor(B);
+  if (!seq.cur || bar < seq.at || (bar % 2 === 0 && bar > seq.at && (seq.mood !== mood || bar - seq.at >= 8))) {        // 換感覺也等到雙數拍，才不會抽一下
+    seq.prev = seq.cur; seq.mood = mood; seq.cur = MOVES[mood][ORDER[mood][seq.n[mood]++ % 4]]; seq.at = bar - (bar % 2 + 2) % 2;
+  }
+  const c = Math.cos(Math.PI * B), s = {B, d, air, c, snap: Math.tanh(2.6 * c) / Math.tanh(2.6), slow: Math.sin(Math.PI * B / 2)};
+  const w = seq.prev ? Math.min(1, Math.max(0, B - seq.at)) : 1, out = {on: 1, pop: .03 * level, hop: 0, yaw: 0, nod: 0, roll: 0, sq: 0, x: 0, trio: 0, air};
+  const add = (f, k) => { const m = f(s); for (const i in m) out[i] += m[i] * k; };
+  add(seq.cur, w); if (w < 1) add(seq.prev, 1 - w);     // 用一拍的時間銜接
+  const amp = .72 + .4 * drive; for (const i of ['hop', 'roll', 'sq', 'x', 'nod']) out[i] *= amp;                       // 主歌收一點，副歌放開跳
   return out;
 }
+function nextMood() {
+  moodLock = ['', ...MOOD_IDS][(MOOD_IDS.indexOf(moodLock) + 2) % 5];
+  moodLabel(); note(moodLock ? `曲風鎖定：${MOODS[moodLock]}` : '曲風：自動判斷');
+}
+function moodLabel() { $('mood').textContent = moodLock ? `曲風：${MOODS[moodLock]}` : mic?.sense.mood ? `曲風：自動（${MOODS[mic.sense.mood]}）` : '曲風：自動'; }
 const STILL = {on: 0, pop: 0, hop: 0, yaw: 0, nod: 0, roll: 0, sq: 0, x: 0, trio: 0, air: 0};
 function groove(now) {
   if (calm || finalN) return STILL;
@@ -855,7 +964,7 @@ function groove(now) {
   if (done && m < TRACK - LEAD) {                  // 跨年配樂固定 120 BPM，直接照拍子跳
     const beat = m * 2, f = Math.min(1, Math.max(0, (m - 2.2) / .8)) * Math.min(1, Math.max(0, (33 - m) / 1.5));
     if (!f) return STILL;
-    const o = dance(beat, .8 * Math.exp(-(m % .5) * 7), Math.abs(Math.sin(Math.PI * beat)), .5);
+    const o = dance(beat, .8 * Math.exp(-(m % .5) * 7), Math.abs(Math.sin(Math.PI * beat)), .5, moodLock || 'dance');
     if (f < 1) for (const k in o) o[k] *= f;
     return o;
   }
@@ -863,7 +972,7 @@ function groove(now) {
   const b = mic.beat, since = (now - hitAt) / 1000, d = hitPow * Math.exp(-since * 7), sync = b.locked && b.period;
   if (!sync && since > 2.5) return STILL;          // 沒音樂就回到慢慢飄
   const ph = sync ? Math.min(1, Math.max(0, 1 - (b.next - now / 1000 - lead) / b.period)) : Math.min(1, since / .45);
-  const o = dance(beatN + ph, d, Math.sin(Math.PI * ph), b.level);
+  const o = dance(beatN + ph, d, Math.sin(Math.PI * ph), b.level, moodNow(), mic.sense.drive);
   if (!sync && since > 1.5) for (const k in o) o[k] *= 2.5 - since;
   return o;
 }
@@ -895,11 +1004,11 @@ $('fAt').onsubmit = e => {
 $('quick').onclick = e => { if (e.target.dataset.m) startIn(e.target.dataset.m * 60e3); };
 $('ny').onclick = () => { unlock(); dlg.close(); newYear(); };
 $('cancel').onclick = () => dlg.close();
-const act = {bread: nextBread, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: openSet, full: toggle, snd: unlock, oven: flipOven, demo: () => { unlock(); rehearse(); }};
+const act = {bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: openSet, full: toggle, snd: unlock, oven: flipOven, demo: () => { unlock(); rehearse(); }};
 for (const id in act) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
 addEventListener('keydown', e => {
   if (dlg.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread'}[e.key.toLowerCase()];
+  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood'}[e.key.toLowerCase()];
   if (mic && e.key === ' ') { e.preventDefault(); mic.beat.tap(performance.now() / 1000 + lead); beatHit(performance.now(), .75); }
   if (mic && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); setLead(e.key === 'ArrowRight' ? .015 : -.015); }
   if (mic && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setSens(e.key === 'ArrowUp' ? 1 : -1); }
