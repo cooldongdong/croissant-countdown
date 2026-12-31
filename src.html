@@ -32,19 +32,41 @@ header{transition:opacity .2s}
 body.final{transition-duration:.1s}
 body.final header{opacity:0}
 @media (prefers-reduced-motion:reduce){#clock.final span{animation:none}}
-#tools{position:fixed;top:clamp(14px,2.6vw,44px);left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:94vw}
-#tools button{padding:10px 16px;font:inherit;font-size:16px;white-space:nowrap;color:var(--blue);background:var(--ink);border:0;border-radius:99px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s}
-body.awake #tools button,#tools button:focus-visible,#tools #snd.locked,#tools .ear.on{opacity:1;pointer-events:auto}
-body:not(.awake) #tools button:not(.locked):not(.on):not(:focus-visible){display:none}
-#tools .ear.on{background:var(--butter);color:var(--blue);scale:calc(1 + var(--hit,0) * .12)}
-body.final #tools .ear.on{opacity:0}
-#tools #snd:not(.locked){display:none}
-#tools #snd.urgent{position:fixed;top:0;left:50%;transform:translateX(-50%);font-size:clamp(24px,4vw,72px);padding:.5em 1em;background:#ffd84a;color:var(--blue);z-index:2;animation:nudge 1s ease-in-out infinite alternate}
-@keyframes nudge{to{transform:translateX(-50%) scale(1.06)}}
-#tools button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#tools button[aria-pressed=false]{background:#8fa0ea}
+/* 上排：四顆固定寬度的按鈕，停下滑鼠就收掉 */
+#tools{--w:96px;position:fixed;top:calc(clamp(18px,3vw,52px) + clamp(17px,2vw,40px)*.675);left:50%;transform:translate(-50%,-50%);display:flex;gap:8px;transition:opacity .25s}
+#tools button{width:var(--w);height:44px;padding:0;font:inherit;font-size:16px;white-space:nowrap;color:var(--blue);background:var(--ink);border:0;border-radius:99px;cursor:pointer}
+#tools button:hover{background:#fff}
+#tools button[aria-pressed=true],#tools button[aria-expanded=true]{background:var(--butter)}
+body:not(.awake) #tools:not(:focus-within),body.final #tools{opacity:0;pointer-events:none}
+#tools button:focus-visible,#snd:focus-visible{outline:3px solid #fff;outline-offset:2px}
 body.done #tools button{background:var(--blue);color:var(--butter)}
-body.done #tools button[aria-pressed=false]{background:#6d6a6b}
+body.done #tools button[aria-pressed=true],body.done #tools button[aria-expanded=true]{background:var(--ink);color:var(--blue)}
+/* 正在聽、而且按鈕收起來的時候，只留一個跟著拍子跳的小點 */
+#dot{position:fixed;top:calc(clamp(18px,3vw,52px) + clamp(17px,2vw,40px)*.675);left:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--butter);opacity:0;scale:calc(1 + var(--hit,0) * .9);pointer-events:none;transition:opacity .25s}
+body.done #dot{background:var(--blue)}
+body.ear:not(.awake):not(.final) #dot{opacity:1}
+/* 短訊息與「開啟聲音」的提醒，共用按鈕下方同一個位置 */
+#note,#snd{position:fixed;top:calc(clamp(18px,3vw,52px) + clamp(17px,2vw,40px)*.675 + 34px);left:50%;transform:translateX(-50%);padding:10px 18px;border:0;border-radius:99px;font:inherit;font-size:16px;line-height:24px;white-space:nowrap;background:var(--butter);color:var(--blue)}
+body.done #note,body.done #snd{background:var(--blue);color:var(--butter)}
+#note{opacity:0;pointer-events:none;transition:opacity .2s;z-index:1}
+#note.on{opacity:1}
+body.final #note{opacity:0}
+#snd{cursor:pointer}
+#snd:not(.locked){display:none}
+#snd.urgent{top:0;font-size:clamp(24px,4vw,72px);line-height:1.35;padding:.5em 1em;background:#ffd84a;color:var(--blue);z-index:2;animation:nudge 1s ease-in-out infinite alternate}
+@keyframes nudge{to{transform:translateX(-50%) scale(1.06)}}
+/* 設定面板：靠右，留出麵包，邊調邊看得到效果 */
+#panel{position:fixed;right:clamp(12px,3vw,52px);top:calc(clamp(18px,3vw,52px) + clamp(17px,2vw,40px)*1.35 + 20px);width:348px;max-width:calc(100vw - 24px);padding:22px;border-radius:26px;background:var(--ink);color:var(--blue);z-index:1}
+#panel[hidden],body.final #panel{display:none}
+#panel h2{margin:0 0 8px;font-size:15px;line-height:1.4}
+#panel .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-bottom:18px;border-radius:16px;background:#1b3fd61c}
+#panel button{height:42px;padding:0;border:0;border-radius:12px;font:inherit;font-size:16px;white-space:nowrap;color:var(--blue);background:none;cursor:pointer}
+#panel button:hover{background:#1b3fd61c}
+#panel .seg button.guess{box-shadow:inset 0 0 0 2px var(--blue)}
+#panel .seg button[aria-pressed=true]{background:var(--blue);color:var(--ink)}
+#panel .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#panel .row button{border-radius:99px;box-shadow:inset 0 0 0 2px var(--blue)}
+#panel button:focus-visible{outline:3px solid #e2952f;outline-offset:2px}
 #dlg{margin:auto;border:0;border-radius:28px;padding:32px;width:min(520px,calc(100vw - 32px));background:var(--ink);color:var(--blue);font-family:inherit;font-weight:900}
 #dlg::backdrop{background:#0b1c6e99}
 #dlg h2{font-size:26px;margin:0 0 14px}
@@ -59,8 +81,9 @@ body.done #tools button[aria-pressed=false]{background:#6d6a6b}
 #dlg button:hover{background:var(--butter);color:var(--blue)}
 #dlg :focus-visible{outline:3px solid #e2952f;outline-offset:2px}
 #err{color:#b3261e;font-size:16px;min-height:1.5em;margin-top:10px}
-@media (max-width:1700px){body.awake #tools{top:calc(clamp(18px,3vw,52px) + max(24px,2.8vw) + 14px)}}
-@media (max-width:1200px){#tools button{font-size:14px;padding:10px 12px}}
+@media (max-width:900px){#tools{--w:min(84px,21vw);gap:6px}#tools button{font-size:15px}
+#tools,#dot{top:92px}#note,#snd:not(.urgent){top:124px}#panel{top:126px;right:50%;transform:translateX(50%)}}
+@media (max-height:560px){#panel{padding:14px 18px}#panel .seg{margin-bottom:8px}#panel h2{margin-bottom:4px}#panel button{height:34px}}
 body:not(.awake) #dough{cursor:none}
 @media (max-aspect-ratio:4/5){#clock:not(.final){bottom:15vh}}
 </style>
@@ -79,20 +102,27 @@ body:not(.awake) #dough{cursor:none}
 <p id="err" role="alert"></p>
 <div id="foot"><button id="ny">回到跨年倒數</button><button id="cancel">取消</button></div>
 </dialog>
-<div id="tools">
+<i id="dot" aria-hidden="true"></i>
 <button id="snd">點一下開啟聲音</button>
-<button id="oven" aria-pressed="false">烤箱聲：關</button>
-<button id="bread">換麵包</button>
-<button id="sys" class="ear" aria-pressed="false">聽電腦</button>
-<button id="mic" class="ear" aria-pressed="false">聽現場</button>
-<button id="mood">曲風：自動</button>
-<button id="set">設定時間</button>
-<button id="demo">彩排</button>
-<button id="full">全螢幕</button>
+<p id="note" role="status"></p>
+<div id="tools">
+<button id="bread" title="換一種麵包（B）">換麵包</button>
+<button id="ear" title="跟著音樂跳" aria-pressed="false">聽音樂</button>
+<button id="more" title="設定（S）" aria-expanded="false" aria-controls="panel">設定</button>
+<button id="full" title="全螢幕（F）">全螢幕</button>
 </div>
+<section id="panel" aria-label="設定" hidden>
+<h2>聽哪裡的音樂</h2>
+<div class="seg" id="ears"><button data-v="">不聽</button><button data-v="sys" title="電腦正在播的聲音（C）">電腦</button><button data-v="mic" title="用麥克風聽現場（M）">現場</button></div>
+<h2>曲風</h2>
+<div class="seg" id="moods" title="切換（G）"></div>
+<h2>烤箱聲</h2>
+<div class="seg" id="ovens" title="切換（O）"><button data-v="">關</button><button data-v="1">開</button></div>
+<div class="row"><button id="set" title="設定時間（T）">設定時間</button><button id="demo" title="彩排最後 10 秒（D）">彩排</button></div>
+</section>
 <script>
 /* 要改倒數終點就改這裡，或在網址加 ?to=2026-12-31T22:00
-   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、O 烤箱聲、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、↑↓ 靈敏度、←→ 延後或提早、空白鍵 指定拍點、T 設定時間。倒數聲沒有開關，一定會響 */
+   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、S 設定、O 烤箱聲、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、↑↓ 靈敏度、←→ 延後或提早、空白鍵 指定拍點、T 設定時間。倒數聲沒有開關，一定會響 */
 const DEFAULT_TO = '2027-01-01T00:00:00+08:00';
 const BAKE_HOURS = 12;          // 終點前幾小時進爐
 const LAYERS = 27;
@@ -657,11 +687,12 @@ function cue(left) {                               // 提早 90 秒就排進音�
   playing.start(ac.currentTime + Math.max(0, at), Math.max(0, -at));
 }
 function silence() { if (playing) { playing.stop(); playing = null; } }
+const pick = (id, v) => { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === v); };
 function labels() {
   const locked = ac?.state !== 'running' && to - Date.now() > -(TRACK - LEAD) * 1000;   // 配樂播完就不用再提醒
   $('snd').classList.toggle('locked', locked);
   $('snd').classList.toggle('urgent', locked && to - Date.now() < 10 * 60e3);   // 最後 10 分鐘還沒開聲音，就放大提醒
-  $('oven').textContent = `烤箱聲：${ovenOn ? '開' : '關'}`; $('oven').setAttribute('aria-pressed', ovenOn);
+  pick('ovens', ovenOn ? '1' : '');
 }
 setInterval(labels, 1000);
 const flipOven = () => { ovenOn = !ovenOn; localStorage.ovenOn = ovenOn ? '1' : '0'; unlock(); mix(); };
@@ -830,7 +861,7 @@ function moodSense(hz, W) {
 let lead = .075;                                   // 提早幾秒動作，抵掉收音與螢幕的延遲；兩種來源分開記
 const LEAD_KEY = {mic: 'lead', sys: 'leadSys'}, LEAD_DEFAULT = {mic: .075, sys: .07};
 let mic = null, micBusy = false, sens = Math.min(5, Math.max(1, +localStorage.sens || 3));
-let hitAt = -1e9, hitPow = 0, hitSide = 1, beatN = 0, micNote = '', micNoteOn = 'mic', micNoteTimer;
+let hitAt = -1e9, hitPow = 0, hitSide = 1, beatN = 0;
 async function openMic() {
   // 關掉降噪與自動音量，不然音樂會被當成雜訊濾掉
   const want = {echoCancellation: false, noiseSuppression: false, autoGainControl: false};
@@ -869,9 +900,10 @@ async function flipEar(kind) {
     lead = Math.min(.3, Math.max(-.1, +(localStorage[LEAD_KEY[kind]] ?? LEAD_DEFAULT[kind])));
     mic = {kind, stream, src, an, data: new Float32Array(an.frequencyBinCount), beat: beatTracker(ac.sampleRate / an.fftSize), sense: moodSense(ac.sampleRate / an.fftSize, MOOD_W[kind]), since: performance.now(), last: 0};
     const mine = mic; stream.getTracks().forEach(t => t.onended = () => { if (mic === mine) closeMic(); });
+    localStorage.ear = kind; note(kind === 'sys' ? '正在聽電腦的聲音' : '正在聽現場的聲音');
   } catch (e) {
     note(e.name === 'NoAudio' ? '沒有勾到「分享音訊」' : kind === 'sys' ? (e.name === 'NotAllowedError' ? '沒有選來源，或沒有權限' : e.name === 'NotReadableError' ? '要到系統設定允許 Chrome 錄製螢幕與聲音' : '這個瀏覽器聽不到電腦聲音')
-      : e.name === 'NotAllowedError' ? '瀏覽器沒有允許麥克風' : e.name === 'NotFoundError' ? '找不到麥克風' : '麥克風打不開', kind);
+      : e.name === 'NotAllowedError' ? '瀏覽器沒有允許麥克風' : e.name === 'NotFoundError' ? '找不到麥克風' : '麥克風打不開');
   }
   micBusy = false; micLabel(); moodLabel();
 }
@@ -879,13 +911,9 @@ function closeMic() {
   if (!mic) return;
   mic.stream.getTracks().forEach(t => t.stop()); mic.src.disconnect(); mic = null; micLabel(); moodLabel();
 }
-function note(text, on = mic?.kind || 'mic') { micNote = text; micNoteOn = on; clearTimeout(micNoteTimer); micNoteTimer = setTimeout(() => { micNote = ''; micLabel(); }, 3000); micLabel(); }
+function note(text) { $('note').textContent = text; $('note').classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => $('note').classList.remove('on'), 3000); }
 function micLabel() {
-  for (const [id, name] of [['mic', '現場'], ['sys', '電腦']]) {
-    const on = mic?.kind === id, msg = micNote && micNoteOn === id;
-    $(id).textContent = msg ? micNote : on ? `正在聽${name}` : `聽${name}`;
-    $(id).classList.toggle('on', on || !!msg); $(id).setAttribute('aria-pressed', on);
-  }
+  document.body.classList.toggle('ear', !!mic); $('ear').setAttribute('aria-pressed', !!mic); pick('ears', mic?.kind || '');
 }
 function setLead(d) { lead = Math.min(.3, Math.max(-.1, lead + d)); localStorage[LEAD_KEY[mic.kind]] = lead.toFixed(3); note(`${d > 0 ? '提早' : '延後'}一點 ${Math.round(lead * 1000)}`); }
 function setSens(d) { sens = Math.min(5, Math.max(1, sens + d)); localStorage.sens = sens; note(`靈敏度 ${sens} / 5`); }
@@ -897,7 +925,7 @@ function listen(now) {
   mic.sense.push(mic.data, now / 1000, power, mic.beat);
   if (mic.sense.mood !== before) moodLabel();
   if (power) beatHit(now, power);
-  $(mic.kind).style.setProperty('--hit', grooving() ? (hitPow * Math.exp(-(now - hitAt) / 110)).toFixed(3) : 0);
+  $('dot').style.setProperty('--hit', grooving() ? (hitPow * Math.exp(-(now - hitAt) / 110)).toFixed(3) : 0);
 }
 function beatHit(now, power) {
   hitAt = now; hitPow = power; hitSide = -hitSide; beatN++;
@@ -952,11 +980,14 @@ function dance(B, d, air, level, mood, drive = .7) {
   const amp = .72 + .4 * drive; for (const i of ['hop', 'roll', 'sq', 'x', 'nod']) out[i] *= amp;                       // 主歌收一點，副歌放開跳
   return out;
 }
+$('moods').innerHTML = Object.entries({'': '自動', ...MOODS}).map(([v, name]) => `<button data-v="${v}">${name}</button>`).join('');
+function setMood(v) { moodLock = v; moodLabel(); }
 function nextMood() {
-  moodLock = ['', ...MOOD_IDS][(MOOD_IDS.indexOf(moodLock) + 2) % 5];
-  moodLabel(); note(moodLock ? `曲風鎖定：${MOODS[moodLock]}` : '曲風：自動判斷');
+  setMood(['', ...MOOD_IDS][(MOOD_IDS.indexOf(moodLock) + 2) % 5]); note(moodLock ? `曲風：${MOODS[moodLock]}` : '曲風：自動判斷');
 }
-function moodLabel() { $('mood').textContent = moodLock ? `曲風：${MOODS[moodLock]}` : mic?.sense.mood ? `曲風：自動（${MOODS[mic.sense.mood]}）` : '曲風：自動'; }
+function moodLabel() {                             // 自動的時候，用外框標出現在聽起來像哪一種
+  pick('moods', moodLock); for (const b of $('moods').children) b.classList.toggle('guess', !moodLock && !!mic && b.dataset.v === mic.sense.mood);
+}
 const STILL = {on: 0, pop: 0, hop: 0, yaw: 0, nod: 0, roll: 0, sq: 0, x: 0, trio: 0, air: 0};
 function groove(now) {
   if (calm || finalN) return STILL;
@@ -1004,27 +1035,33 @@ $('fAt').onsubmit = e => {
 $('quick').onclick = e => { if (e.target.dataset.m) startIn(e.target.dataset.m * 60e3); };
 $('ny').onclick = () => { unlock(); dlg.close(); newYear(); };
 $('cancel').onclick = () => dlg.close();
-const act = {bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: openSet, full: toggle, snd: unlock, oven: flipOven, demo: () => { unlock(); rehearse(); }};
-for (const id in act) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
+function panel(open = $('panel').hidden) { $('panel').hidden = !open; $('more').setAttribute('aria-expanded', open); wake(); }
+$('ears').onclick = e => { const v = e.target.dataset.v; if (v === undefined || v === (mic?.kind || '')) return; v ? flipEar(v) : closeMic(); };
+$('moods').onclick = e => { if (e.target.dataset.v !== undefined) setMood(e.target.dataset.v); };
+$('ovens').onclick = e => { const v = e.target.dataset.v; if (v !== undefined && !!v !== ovenOn) { flipOven(); labels(); } };
+cv.addEventListener('pointerdown', () => { if (!$('panel').hidden) panel(false); });
+const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: () => { panel(false); openSet(); }, full: toggle, snd: unlock, oven: flipOven, demo: () => { unlock(); panel(false); rehearse(); }};
+for (const id in act) if ($(id)) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
 addEventListener('keydown', e => {
   if (dlg.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood'}[e.key.toLowerCase()];
+  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more'}[e.key.toLowerCase()];
   if (mic && e.key === ' ') { e.preventDefault(); mic.beat.tap(performance.now() / 1000 + lead); beatHit(performance.now(), .75); }
   if (mic && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); setLead(e.key === 'ArrowRight' ? .015 : -.015); }
   if (mic && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setSens(e.key === 'ArrowUp' ? 1 : -1); }
   if (id) { e.preventDefault(); act[id](); }
   if (e.key === 'Tab') wake();
+  if (e.key === 'Escape' && !$('panel').hidden) panel(false);
   if (e.key !== 'Escape' && e.key !== 'Tab') unlock();
 });
 addEventListener('pointerup', unlock);           // 點畫面任何地方都算開聲音
-document.addEventListener('fullscreenchange', () => { unlock(); $('full').textContent = document.fullscreenElement ? '離開全螢幕' : '全螢幕'; });
+document.addEventListener('fullscreenchange', () => { unlock(); $('full').textContent = document.fullscreenElement ? '離開' : '全螢幕'; });
 let hide;
-const wake = () => { document.body.classList.add('awake'); clearTimeout(hide); hide = setTimeout(() => document.body.classList.remove('awake'), 2500); };
+const wake = () => { document.body.classList.add('awake'); clearTimeout(hide); hide = setTimeout(() => $('panel').hidden ? document.body.classList.remove('awake') : wake(), 2500); };
 addEventListener('pointermove', wake); addEventListener('pointerdown', wake); wake();
 const stayOn = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {}); };
 document.addEventListener('visibilitychange', stayOn); addEventListener('pointerdown', stayOn); stayOn();
 
-labels(); setInterval(tick, 100); requestAnimationFrame(draw);
+labels(); micLabel(); moodLabel(); setInterval(tick, 100); requestAnimationFrame(draw);
 </script>
 </body>
 </html>
