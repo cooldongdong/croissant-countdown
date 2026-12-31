@@ -20,7 +20,7 @@ A New Year countdown where a 27-layer croissant bakes one layer at a time. One H
 |---|---|
 | `F` | 全螢幕 |
 | `T` | 設定倒數時間 |
-| `O` | 平常的烤箱聲 |
+| `O` | 平常的背景聲：烤箱底噪與和弦，越接近終點越熱鬧 |
 | `D` | 彩排最後 13 秒，再按一次結束 |
 
 也可以用網址設定：`?to=2027-12-31T22:00` 指定終點，`?demo=15` 從倒數 15 秒開始。
