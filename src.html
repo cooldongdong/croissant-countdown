@@ -34,9 +34,10 @@ body.final header{opacity:0}
 @media (prefers-reduced-motion:reduce){#clock.final span{animation:none}}
 #tools{position:fixed;top:clamp(14px,2.6vw,44px);left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:94vw}
 #tools button{padding:10px 16px;font:inherit;font-size:16px;white-space:nowrap;color:var(--blue);background:var(--ink);border:0;border-radius:99px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s}
-body.awake #tools button,#tools button:focus-visible,#tools #snd.locked,#tools #mic.on{opacity:1;pointer-events:auto}
-#tools #mic.on{background:var(--butter);color:var(--blue);scale:calc(1 + var(--hit,0) * .12)}
-body.final #tools #mic.on{opacity:0}
+body.awake #tools button,#tools button:focus-visible,#tools #snd.locked,#tools .ear.on{opacity:1;pointer-events:auto}
+body:not(.awake) #tools button:not(.locked):not(.on):not(:focus-visible){display:none}
+#tools .ear.on{background:var(--butter);color:var(--blue);scale:calc(1 + var(--hit,0) * .12)}
+body.final #tools .ear.on{opacity:0}
 #tools #snd:not(.locked){display:none}
 #tools #snd.urgent{position:fixed;top:0;left:50%;transform:translateX(-50%);font-size:clamp(24px,4vw,72px);padding:.5em 1em;background:#ffd84a;color:var(--blue);z-index:2;animation:nudge 1s ease-in-out infinite alternate}
 @keyframes nudge{to{transform:translateX(-50%) scale(1.06)}}
@@ -58,7 +59,8 @@ body.done #tools button[aria-pressed=false]{background:#6d6a6b}
 #dlg button:hover{background:var(--butter);color:var(--blue)}
 #dlg :focus-visible{outline:3px solid #e2952f;outline-offset:2px}
 #err{color:#b3261e;font-size:16px;min-height:1.5em;margin-top:10px}
-@media (max-width:1200px){#tools{top:64px}#tools button{font-size:14px;padding:10px 12px}}
+@media (max-width:1700px){body.awake #tools{top:calc(clamp(18px,3vw,52px) + max(24px,2.8vw) + 14px)}}
+@media (max-width:1200px){#tools button{font-size:14px;padding:10px 12px}}
 body:not(.awake) #dough{cursor:none}
 @media (max-aspect-ratio:4/5){#clock:not(.final){bottom:15vh}}
 </style>
@@ -80,14 +82,16 @@ body:not(.awake) #dough{cursor:none}
 <div id="tools">
 <button id="snd">點一下開啟聲音</button>
 <button id="oven" aria-pressed="false">烤箱聲：關</button>
-<button id="mic" aria-pressed="false">聽現場</button>
+<button id="bread">換麵包</button>
+<button id="sys" class="ear" aria-pressed="false">聽電腦</button>
+<button id="mic" class="ear" aria-pressed="false">聽現場</button>
 <button id="set">設定時間</button>
 <button id="demo">彩排</button>
 <button id="full">全螢幕</button>
 </div>
 <script>
 /* 要改倒數終點就改這裡，或在網址加 ?to=2026-12-31T22:00
-   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、O 烤箱聲、M 聽現場、↑↓ 靈敏度、←→ 延後或提早、空白鍵 指定拍點、T 設定時間。倒數聲沒有開關，一定會響 */
+   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、O 烤箱聲、B 換麵包、C 聽電腦、M 聽現場、↑↓ 靈敏度、←→ 延後或提早、空白鍵 指定拍點、T 設定時間。倒數聲沒有開關，一定會響 */
 const DEFAULT_TO = '2027-01-01T00:00:00+08:00';
 const BAKE_HOURS = 12;          // 終點前幾小時進爐
 const LAYERS = 27;
@@ -108,6 +112,10 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- 時鐘 ---------- */
 const HEAT = ['#d81f26', '#d3222f', '#c9243b', '#b92749', '#a52a5c', '#8e2e72', '#75328a', '#5a37a3', '#3f3bbd', '#1b3fd6']; // 1 → 10
+/* 可以烤的東西。每一種都分成 27 份，從左邊開始熟；要加新的，在 shader 的 shape() 加一種造型 */
+const BREADS = [{name: '可頌', unit: '層', zoom: 1}, {name: '法國麵包', unit: '段', zoom: 1}, {name: '吐司', unit: '片', zoom: .84, turn: .62},
+  {name: '甜甜圈', unit: '口', zoom: .78}, {name: '菠蘿麵包', unit: '格', zoom: 1}];
+let bread = (Math.max(0, +(q.get('bread') ?? localStorage.bread) || 0) | 0) % BREADS.length, breadAt = -1e9;
 let shown = '', done = false, doneAt = 0, finalN = 0, beatAt = 0;
 function setClock(text, mode) {
   if (text === shown) return;
@@ -135,7 +143,7 @@ function tick() {
       setFinal(0);
       document.body.classList.add('done');
       $('line').textContent = isNewYear ? '出爐了，新年快樂！' : '出爐了！';
-      $('layer').textContent = '27 層，全熟';
+      $('layer').textContent = `27 ${BREADS[bread].unit}，全熟`;
       document.title = '出爐了！';
       if (left > -60e3) burst(innerWidth / 2, innerHeight * .36, 260, 1);
       mix();
@@ -151,8 +159,8 @@ function tick() {
   else { setFinal(0); setClock([s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(p).join(':'), ''); }
   document.title = shown + ' 跨松倒數';
   const n = Math.floor(progress() * LAYERS) + 1;
-  $('line').textContent = isNewYear ? '烤完 27 層，就是 2027' : '烤完 27 層，就收工';
-  $('layer').textContent = left > bakeMs ? '還沒進爐' : `正在烤第 ${Math.min(n, LAYERS)} 層`;
+  $('line').textContent = `烤完 27 ${BREADS[bread].unit}，${isNewYear ? '就是 2027' : '就收工'}`;
+  $('layer').textContent = left > bakeMs ? '還沒進爐' : `正在烤第 ${Math.min(n, LAYERS)} ${BREADS[bread].unit}`;
 }
 /* 彩排：從 13 秒開始跑到配樂結束，再自動回到真正的倒數；中途再按一次就提早結束 */
 let baseTo = to, phrase = 0, rehearsing = false;
@@ -183,11 +191,35 @@ const progress = () => Math.min(1, Math.max(0, 1 - (to - Date.now()) / bakeMs));
 const cv = $('dough'), gl = cv.getContext('webgl2', {alpha: true, antialias: true, premultipliedAlpha: true});
 const VS = `#version 300 es
 precision highp float;
-in vec2 g; uniform mat3 R; uniform vec2 scale; uniform vec2 shift; uniform float P;
-out vec3 N; out vec3 W; out vec2 G; out float H;
+in vec2 g; uniform mat3 R; uniform vec2 scale; uniform vec2 shift; uniform float P; uniform int K;
+out vec3 N; out vec3 W; out vec2 G; out float H; out vec3 Q;
 const float PI=3.14159265;
 float bake(float s){ return clamp(P*27.-floor(clamp(s,0.,.99999)*27.),0.,1.); }
+vec4 baguette(float e,float v,float t,float rise){
+  float env=pow(max(1.-pow(abs(t),3.2),0.),.5), c=fract(e*7.+.24*cos(v));
+  float slash=smoothstep(0.,.08,c)*(1.-smoothstep(.28,.42,c))*smoothstep(.2,.6,sin(v))*smoothstep(.93,.8,abs(t));
+  float r=.40*env*(1.-.11*slash)*rise;
+  return vec4(t*1.62,sin(v)*r*.92,cos(v)*r,1.-slash);
+}
+vec4 toast(float e,float v,float t,float rise){
+  float c=cos(v), n=sin(v), g=abs(fract(e*27.)-.5)*2.;            // 每一片之間有一道縫
+  float r=.60/pow(c*c*c*c+n*n*n*n,.25)*smoothstep(0.,.012,min(e,1.-e))*(1.-.05*smoothstep(.45,1.,g))*rise;
+  return vec4(t*1.12,n*r*(n>0.?1.02:.8),c*r*(1.+.13*smoothstep(.25,.9,n)),1.-smoothstep(.45,1.,g));
+}
+vec4 donut(float e,float v,float rise){
+  float a=(e-.5)*2.*PI, r=.43*rise*(1.+.015*sin(a*9.+v*2.));
+  vec3 o=vec3(sin(a),0.,cos(a));
+  return vec4(o*(.86+cos(v)*r)+vec3(0.,sin(v)*r*.88,0.),.75);
+}
+vec4 pineapple(float e,float v,float rise){
+  float a=PI*e, r=sin(a)*rise, n=sin(v);                           // 格紋太細，在上色那邊畫
+  return vec4(-cos(a)*rise,n*r*(n>0.?.74:.34),cos(v)*r,.8);
+}
 vec4 shape(vec2 q){
+  if(K>0){
+    float e=q.x,v=q.y*2.*PI,t=e*2.-1.,rise=.88+.12*smoothstep(0.,1.,bake(e));
+    return K==1?baguette(e,v,t,rise):K==2?toast(e,v,t,rise):K==3?donut(e,v,rise):pineapple(e,v,rise);
+  }
   float e=q.x, v=q.y*2.*PI, t0=e*2.-1.;
   float cap=1.-smoothstep(.80,1.,abs(t0));
   float t=t0-clamp(t0*9.,-1.,1.)*.024*sin(v)*cap;   // 捲痕斜一點，格線跟著捲痕走
@@ -211,14 +243,15 @@ void main(){
   vec2 q=vec2(clamp(g.x,.003,.997),g.y);
   vec3 du=shape(q+vec2(h,0.)).xyz-shape(q-vec2(h,0.)).xyz;
   vec3 dv=shape(q+vec2(0.,h*3.)).xyz-shape(q-vec2(0.,h*3.)).xyz;
-  N=R*normalize(cross(du,dv)); W=R*p.xyz; G=g; H=p.w;
+  N=R*normalize(cross(du,dv)); W=R*p.xyz; G=g; H=p.w; Q=p.xyz;
+  if(K==2&&min(g.x,1.-g.x)<.0125) N=R*vec3(sign(g.x-.5),0.,0.);    // 吐司的切面是平的
   float z=W.z; float k=1./(1.-z*.13);
   gl_Position=vec4(W.xy*scale*k+shift,-z*.2,1.);
 }`;
 const FS = `#version 300 es
 precision highp float;
-in vec3 N; in vec3 W; in vec2 G; in float H; out vec4 o;
-uniform float P,T,D;
+in vec3 N; in vec3 W; in vec2 G; in float H; in vec3 Q; out vec4 o;
+uniform float P,T,D; uniform highp int K;
 const float PI=3.14159265;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -229,21 +262,37 @@ void main(){
   float id=floor(e*27.), b=clamp(P*27.-id,0.,1.);
   float live=step(.0001,b)*step(b,.9999);
   vec2 np=vec2(e*60.,sin(v)*2.2+cos(v)*1.3);
+  if(K>1) np=K==4?vec2(-cos(PI*e),cos(v)*sin(PI*e))*9.:vec2(e*30.,v*3.);
   float n=ns(np*vec2(1.,1.6))*.55+ns(np*vec2(3.4,2.2))*.3+ns(np*vec2(9.,3.))*.15;
   vec3 raw=mix(vec3(.80,.62,.36),vec3(.93,.80,.55),H);
   float crust=clamp(H*.85+(n-.5)*.75+.10*sin(id*2.4),0.,1.);
   vec3 ck=mix(vec3(.98,.74,.33),vec3(.88,.48,.12),smoothstep(.12,.55,crust));
   ck=mix(ck,vec3(.58,.23,.05),smoothstep(.62,1.,crust)*.85);
-  ck=mix(vec3(.50,.20,.05),ck,smoothstep(.0,.34,H));
+  float top=sin(v), gloss=1., cut=0.;
+  if(K==0) ck=mix(vec3(.50,.20,.05),ck,smoothstep(.0,.34,H));
+  if(K==1) ck=mix(vec3(.99,.84,.55),ck,smoothstep(.25,.85,H));                                   // 割痕露出白肉
+  if(K==2){ ck=mix(vec3(.97,.72,.34),vec3(.66,.29,.07),smoothstep(-.1,.9,top+(n-.5)*.5)); ck=mix(vec3(.45,.20,.06),ck,smoothstep(0.,.6,H));
+    cut=1.-smoothstep(.0085,.0095,min(e,1.-e)); float hole=smoothstep(.62,.78,ns(Q.zy*26.)*.6+ns(Q.zy*61.)*.4);
+    ck=mix(ck,mix(vec3(1.,.90,.68),vec3(.90,.70,.42),hole),cut); }                               // 切面是白麵包，帶一點氣孔
+  if(K==3){ float a=e*6.28318, edge=.10+.13*sin(a*6.)+.07*sin(a*11.+1.);
+    ck=mix(vec3(.93,.60,.24),vec3(.74,.36,.10),n);
+    float gl=smoothstep(edge-.03,edge+.03,top); ck=mix(ck,vec3(.98,.42,.60),gl); gloss=1.+gl*.5;   // 草莓糖霜
+    vec2 sc=vec2(e*46.,G.y*17.), ce=floor(sc), f=fract(sc)-.5; float h=h2(ce+3.), an=h*17.; f=mat2(cos(an),sin(an),-sin(an),cos(an))*f*vec2(1.,1.15);
+    float bit=step(.45,h)*gl*smoothstep(edge+.1,edge+.2,top)*(1.-smoothstep(.09,.12,abs(f.y)))*(1.-smoothstep(.27,.31,abs(f.x)));
+    float ch=fract(h*7.3); ck=mix(ck,ch<.33?vec3(1.,.95,.7):ch<.66?vec3(1.,.82,.15):vec3(.25,.45,1.),bit); }
+  if(K==4){ vec2 q=vec2(-cos(PI*e),cos(v)*sin(PI*e)); float l=max(abs(fract((q.x+q.y)*1.9)-.5),abs(fract((q.x-q.y)*1.9)-.5))*2.;
+    float gr=smoothstep(.80,.95,l)*smoothstep(.12,.4,top); raw*=1.-.22*gr;                        // 菠蘿皮的格紋
+    ck=mix(vec3(1.,.82,.34),vec3(.93,.58,.15),smoothstep(.3,.8,n)); ck=mix(ck,vec3(.74,.36,.08),gr*.8);
+    ck=mix(vec3(.70,.34,.10),ck,smoothstep(-.05,.18,top)); }
   vec3 col=mix(raw,ck,smoothstep(0.,1.,b));
-  vec3 nn=normalize(N+(vec3(ns(np*4.),ns(np*4.+9.),ns(np*4.+21.))-.5)*.22*b);
+  vec3 nn=normalize(N+(vec3(ns(np*4.),ns(np*4.+9.),ns(np*4.+21.))-.5)*(K==3?.05:.22)*b);
   vec3 L=normalize(vec3(-.45,.85,.65)), V=vec3(0.,0.,1.);
   float dif=max(dot(nn,L),0.), wrap=dot(nn,L)*.5+.5;
-  float sp=pow(max(dot(nn,normalize(L+V)),0.),38.)*(.12+.42*b);
+  float sp=pow(max(dot(nn,normalize(L+V)),0.),38.)*(.12+.42*b)*mix(1.,gloss,b);
   float rim=pow(1.-max(nn.z,0.),3.);
   vec3 amb=mix(vec3(.30,.36,.72),vec3(.80,.62,.30),D);
   vec3 c=col*(dif*mix(.66,.92,b)+wrap*.34)+col*amb*.34+col*vec3(.20,.10,.04)*(1.-dif)+vec3(1.,.93,.75)*sp;
-  c+=rim*mix(vec3(.16,.28,.85),vec3(.9,.65,.2),D)*.35;
+  c=mix(c,col*1.02,cut*.75*b); c+=rim*(1.-cut)*mix(vec3(.16,.28,.85),vec3(.9,.65,.2),D)*.35;
   c+=live*vec3(1.,.36,.05)*(.20+.16*sin(T*2.2));     // 正在烤的那一層在發熱
   o=vec4(pow(clamp(c,0.,1.),vec3(.92)),1.);
 }`;
@@ -276,9 +325,10 @@ function setup() {
     gl.attachShader(pr, s);
   }
   gl.bindAttribLocation(pr, 0, 'g'); gl.linkProgram(pr); gl.useProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(pr));
   big = mesh(1080, 96); small = mesh(540, 40);
   gl.enable(gl.DEPTH_TEST);
-  U = {}; for (const n of ['R', 'scale', 'shift', 'P', 'T', 'D']) U[n] = gl.getUniformLocation(pr, n);
+  U = {}; for (const n of ['R', 'scale', 'shift', 'P', 'T', 'D', 'K']) U[n] = gl.getUniformLocation(pr, n);
   ready = true;
 }
 if (gl) {
@@ -318,21 +368,26 @@ function draw(now) {
     const u = Math.min(1, (now - doneAt) / 2200), e = 1 - Math.pow(1 - u, 4);
     spin = e * 6.28318; pop = 1 + .08 * Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u);
     const m = (Date.now() - to) / 1000;                  // 跟著配樂的拍子彈，每 8 秒再噴一次酥皮
-    if (m < 32) pop += .035 * Math.exp(-(m % .5) * 9);
     if (m < 33 && Math.floor(m / 8) > phrase) { phrase = Math.floor(m / 8); burst(innerWidth / 2, innerHeight * .36, 130, 1); }
   }
-  const live = grooving() ? groove(now) : {pop: 0, hop: 0, sway: 0};    // 跟著現場的拍子
+  const live = groove(now);                          // 跟著拍子跳
   pop += live.pop;
+  const sw = Math.min(1, (now - breadAt) / 520);     // 換麵包：彈出來
+  if (sw < 1 && !calm) { pop *= 1 - Math.pow(1 - sw, 3) * .75 + .16 * Math.sin(Math.PI * sw); spin += (1 - Math.pow(1 - sw, 3)) * 6.28318; }
   const asp = innerWidth / innerHeight, tall = asp < .8;
   const size = (tall ? .56 * asp : Math.min(.60, .42 * asp)) * pop, mini = tall ? .20 * asp : Math.min(.155, .125 * asp);
   const home = (tall ? .22 : .27) + k * .012 * Math.sin(t * .8) + live.hop;
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.uniform1f(U.T, t); gl.uniform1f(U.D, done ? 1 : 0);
+  const zoom = BREADS[bread].zoom; gl.uniform1i(U.K, bread);
   gl.uniform1f(U.P, q.has('p') ? +q.get('p') : progress());
-  const one = (m, a, b, sz, x, y) => {
-    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
-    gl.uniformMatrix3fv(U.R, false, [ca, sb * sa, -cb * sa, 0, cb, sb, sa, -sb * ca, cb * ca]);   // Rx(b)·Ry(a)
-    gl.uniform2f(U.scale, sz / asp, sz); gl.uniform2f(U.shift, x, y);
+  const one = (m, a, b, sz, x, y, roll = 0, sq = 0) => {                    // roll：側傾；sq：壓扁（正）或拉長（負）
+    a += BREADS[bread].turn || 0;                      // 吐司轉個角度，看得到切面
+    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cr = Math.cos(roll), sr = Math.sin(roll);
+    const M = [ca, sb * sa, -cb * sa, 0, cb, sb, sa, -sb * ca, cb * ca];       // Rx(b)·Ry(a)
+    for (let c = 0; c < 9; c += 3) { const u = M[c], v = M[c + 1]; M[c] = cr * u - sr * v; M[c + 1] = sr * u + cr * v; }
+    gl.uniformMatrix3fv(U.R, false, M); sz *= zoom;
+    gl.uniform2f(U.scale, sz / asp * (1 + sq * .7), sz * (1 - sq)); gl.uniform2f(U.shift, x, y - sq * sz * .45);
     gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
   };
   if (finalN) {
@@ -349,8 +404,10 @@ function draw(now) {
   }
   // 出爐時，圈上最後那一顆長大變成主角
   const g = done && !calm ? 1 - Math.pow(1 - Math.min(1, (now - doneAt) / 700), 3) : 1;
-  one(big, yaw + spin + live.sway + k * .22 * Math.sin(t * .35), .98 + pitch + k * .05 * Math.sin(t * .5),
-    mini * 1.25 + (size - mini * 1.25) * g, 0, ringPos(0)[1] + (home - ringPos(0)[1]) * g);
+  const a = yaw + spin + live.yaw + k * .22 * Math.sin(t * .35) * (1 - live.on), b = .98 + pitch + live.nod + k * .05 * Math.sin(t * .5);
+  if (live.trio > .02) for (const side of [-1, 1])                            // 分身伴舞
+    one(small, a * side, b, size * .42 * live.trio, side * (tall ? .62 : .60) * live.trio, home - .02 + .10 * (side > 0 ? live.air : 1 - live.air), -live.roll * side, live.sq);
+  one(big, a, b, (mini * 1.25 + (size - mini * 1.25) * g) * (1 - .38 * live.trio), live.x, ringPos(0)[1] + (home - ringPos(0)[1]) * g, live.roll, live.sq);
 }
 
 /* ---------- 出爐時的酥皮屑 ---------- */
@@ -694,12 +751,13 @@ function beatTracker(hz) {                         // hz：每個頻率格的寬
   };
 }
 
-/* ---------- 聽現場：麥克風抓拍子，可頌跟著跳 ----------
+/* ---------- 聽拍子：來源可以是現場（麥克風）或電腦正在播的聲音 ----------
    只在這台電腦上即時分析，不錄音、不上傳。
    跟上節奏之後是「預測下一拍」而不是「聽到才動」，所以不會慢半拍 */
-let lead = Math.min(.3, Math.max(-.1, +(localStorage.lead ?? .075)));   // 提早幾秒動作，抵掉收音與螢幕的延遲
+let lead = .075;                                   // 提早幾秒動作，抵掉收音與螢幕的延遲；兩種來源分開記
+const LEAD_KEY = {mic: 'lead', sys: 'leadSys'}, LEAD_DEFAULT = {mic: .075, sys: .07};
 let mic = null, micBusy = false, sens = Math.min(5, Math.max(1, +localStorage.sens || 3));
-let hitAt = -1e9, hitPow = 0, hitSide = 1, micNote = '', micNoteTimer;
+let hitAt = -1e9, hitPow = 0, hitSide = 1, beatN = 0, micNote = '', micNoteOn = 'mic', micNoteTimer;
 async function openMic() {
   // 關掉降噪與自動音量，不然音樂會被當成雜訊濾掉
   const want = {echoCancellation: false, noiseSuppression: false, autoGainControl: false};
@@ -715,17 +773,32 @@ async function openMic() {
   }
   return stream;
 }
-async function flipMic() {
+async function openSys() {
+  // 瀏覽器規定要走「分享畫面」才能拿到電腦的聲音；影像那一軌開到最小，完全不使用
+  const can = navigator.mediaDevices.getSupportedConstraints(), audio = {echoCancellation: false, noiseSuppression: false, autoGainControl: false};
+  if (can.restrictOwnAudio) audio.restrictOwnAudio = true;                 // 不要聽到這個頁面自己的聲音
+  const o = {video: {width: 160, height: 90, frameRate: 1}, audio, systemAudio: 'include', selfBrowserSurface: 'exclude', monitorTypeSurfaces: 'include'};
+  if (window.CaptureController) { o.controller = new CaptureController(); }
+  const picked = navigator.mediaDevices.getDisplayMedia(o);
+  const stream = await picked;
+  try { o.controller?.setFocusBehavior('no-focus-change'); } catch {}      // 選了分頁也不要跳過去
+  if (!stream.getAudioTracks().length) { stream.getTracks().forEach(t => t.stop()); throw new DOMException('', 'NoAudio'); }
+  return stream;
+}
+async function flipEar(kind) {
   if (micBusy) return;
-  if (mic) return closeMic();
+  if (mic) { const same = mic.kind === kind; closeMic(); if (same) return; }
   micBusy = true; unlock();
   try {
-    const stream = await openMic(), src = ac.createMediaStreamSource(stream), an = ac.createAnalyser();
+    const stream = await (kind === 'sys' ? openSys() : openMic());
+    const src = ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks())), an = ac.createAnalyser();
     an.fftSize = 1024; an.smoothingTimeConstant = 0; src.connect(an);
-    mic = {stream, src, an, data: new Float32Array(an.frequencyBinCount), beat: beatTracker(ac.sampleRate / an.fftSize), since: performance.now(), last: 0};
-    stream.getAudioTracks()[0].onended = closeMic;
+    lead = Math.min(.3, Math.max(-.1, +(localStorage[LEAD_KEY[kind]] ?? LEAD_DEFAULT[kind])));
+    mic = {kind, stream, src, an, data: new Float32Array(an.frequencyBinCount), beat: beatTracker(ac.sampleRate / an.fftSize), since: performance.now(), last: 0};
+    const mine = mic; stream.getTracks().forEach(t => t.onended = () => { if (mic === mine) closeMic(); });
   } catch (e) {
-    note(e.name === 'NotAllowedError' ? '瀏覽器沒有允許麥克風' : e.name === 'NotFoundError' ? '找不到麥克風' : '麥克風打不開');
+    note(e.name === 'NoAudio' ? '沒有勾到「分享音訊」' : kind === 'sys' ? (e.name === 'NotAllowedError' ? '沒有選來源，或沒有權限' : e.name === 'NotReadableError' ? '要到系統設定允許 Chrome 錄製螢幕與聲音' : '這個瀏覽器聽不到電腦聲音')
+      : e.name === 'NotAllowedError' ? '瀏覽器沒有允許麥克風' : e.name === 'NotFoundError' ? '找不到麥克風' : '麥克風打不開', kind);
   }
   micBusy = false; micLabel();
 }
@@ -733,12 +806,15 @@ function closeMic() {
   if (!mic) return;
   mic.stream.getTracks().forEach(t => t.stop()); mic.src.disconnect(); mic = null; micLabel();
 }
-function note(text) { micNote = text; clearTimeout(micNoteTimer); micNoteTimer = setTimeout(() => { micNote = ''; micLabel(); }, 2500); micLabel(); }
+function note(text, on = mic?.kind || 'mic') { micNote = text; micNoteOn = on; clearTimeout(micNoteTimer); micNoteTimer = setTimeout(() => { micNote = ''; micLabel(); }, 3000); micLabel(); }
 function micLabel() {
-  $('mic').textContent = micNote || (mic ? '正在聽現場' : '聽現場');
-  $('mic').classList.toggle('on', !!mic || !!micNote); $('mic').setAttribute('aria-pressed', !!mic);
+  for (const [id, name] of [['mic', '現場'], ['sys', '電腦']]) {
+    const on = mic?.kind === id, msg = micNote && micNoteOn === id;
+    $(id).textContent = msg ? micNote : on ? `正在聽${name}` : `聽${name}`;
+    $(id).classList.toggle('on', on || !!msg); $(id).setAttribute('aria-pressed', on);
+  }
 }
-function setLead(d) { lead = Math.min(.3, Math.max(-.1, lead + d)); localStorage.lead = lead.toFixed(3); note(`${d > 0 ? '提早' : '延後'}一點 ${Math.round(lead * 1000)}`); }
+function setLead(d) { lead = Math.min(.3, Math.max(-.1, lead + d)); localStorage[LEAD_KEY[mic.kind]] = lead.toFixed(3); note(`${d > 0 ? '提早' : '延後'}一點 ${Math.round(lead * 1000)}`); }
 function setSens(d) { sens = Math.min(5, Math.max(1, sens + d)); localStorage.sens = sens; note(`靈敏度 ${sens} / 5`); }
 function listen(now) {
   if (!mic || now - mic.last < 12 || now - mic.since < 250) return;      // 最開頭的緩衝還是空的
@@ -746,19 +822,56 @@ function listen(now) {
   mic.an.getFloatFrequencyData(mic.data);
   const power = mic.beat.push(mic.data, now / 1000, lead, sens);
   if (power) beatHit(now, power);
-  $('mic').style.setProperty('--hit', grooving() ? (hitPow * Math.exp(-(now - hitAt) / 110)).toFixed(3) : 0);
+  $(mic.kind).style.setProperty('--hit', grooving() ? (hitPow * Math.exp(-(now - hitAt) / 110)).toFixed(3) : 0);
 }
 function beatHit(now, power) {
-  hitAt = now; hitPow = power; hitSide = -hitSide;
-  if (grooving() && power > .7) burst(innerWidth / 2 + (Math.random() - .5) * innerWidth * .3, innerHeight * .4, 4, .35);
+  hitAt = now; hitPow = power; hitSide = -hitSide; beatN++;
+  if (grooving() && power > .7 && beatN % 2) burst(innerWidth / 2 + (Math.random() - .5) * innerWidth * .3, innerHeight * .4, 4, .35);
 }
 // 最後 10 秒和配樂期間照原本的演出走；配樂播完後繼續跟著現場跳
 const grooving = () => !!mic && !calm && !finalN && (!done || Date.now() - to > (TRACK - LEAD) * 1000);
+/* 舞步：每 8 拍自動換一種。B 是連續的拍數（整數＝拍點），d 是拍點的衝擊，air 是兩拍之間騰空的程度，c 在每一拍左右交替 */
+const MOVES = {
+  bounce: ({d, air}) => ({hop: .10 * air, sq: .20 * d}),                                   // 彈跳壓扁
+  rock:   ({d, c}) => ({roll: .22 * c, pop: .06 * d}),                                     // 左右搖擺
+  spin:   ({B, air}) => { const u = B / 2 % 1; return {yaw: 6.28318 * u * u * (3 - 2 * u), hop: -.04 * Math.sin(Math.PI * u), pop: -.24 * Math.sin(Math.PI * u)}; },   // 兩拍轉一圈
+  slide:  ({d, air, c}) => ({x: .20 * c, roll: -.16 * c, hop: .05 * air, sq: .08 * d}),    // 滑步
+  nod:    ({d, air}) => ({nod: .50 * d, hop: .04 * air, pop: .05 * d}),                    // 點頭
+  twist:  ({d, c}) => ({yaw: .58 * c, pop: .06 * d}),                                      // 扭腰
+  stretch:({d, air}) => ({sq: .24 * d - .14 * air, hop: .03 * air}),                       // 伸縮
+  trio:   ({d, air, c}) => ({trio: 1, hop: .03 * air, roll: .16 * c, sq: .10 * d})         // 分身伴舞
+};
+const ORDER = Object.keys(MOVES).map(m => [Math.random(), m]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+function dance(B, d, air, level) {
+  const s = {B, d, air, c: Math.cos(Math.PI * B)}, n = Math.floor(B / 8), w = Math.min(1, B - n * 8), out = {on: 1, pop: .03 * level, hop: 0, yaw: 0, nod: 0, roll: 0, sq: 0, x: 0, trio: 0, air};
+  const add = (i, k) => { const m = MOVES[ORDER[((i % ORDER.length) + ORDER.length) % ORDER.length]](s); for (const f in m) out[f] += m[f] * k; };
+  add(n, w); if (w < 1 && n > 0) add(n - 1, 1 - w);     // 換舞步時用一拍的時間銜接
+  return out;
+}
+const STILL = {on: 0, pop: 0, hop: 0, yaw: 0, nod: 0, roll: 0, sq: 0, x: 0, trio: 0, air: 0};
 function groove(now) {
-  const b = mic.beat, d = hitPow * Math.exp(-(now - hitAt) / 1000 * 7);
-  // 跟上節奏時：兩拍之間浮起來，拍點那一刻落地、脹一下
-  const air = b.locked && b.period ? Math.abs(Math.sin(Math.PI * (b.next - now / 1000 - lead) / b.period)) : 0;
-  return {pop: .13 * d + .03 * b.level, hop: .045 * air, sway: .30 * d * hitSide};
+  if (calm || finalN) return STILL;
+  const m = (Date.now() - to) / 1000;
+  if (done && m < TRACK - LEAD) {                  // 跨年配樂固定 120 BPM，直接照拍子跳
+    const beat = m * 2, f = Math.min(1, Math.max(0, (m - 2.2) / .8)) * Math.min(1, Math.max(0, (33 - m) / 1.5));
+    if (!f) return STILL;
+    const o = dance(beat, .8 * Math.exp(-(m % .5) * 7), Math.abs(Math.sin(Math.PI * beat)), .5);
+    if (f < 1) for (const k in o) o[k] *= f;
+    return o;
+  }
+  if (!mic) return STILL;
+  const b = mic.beat, since = (now - hitAt) / 1000, d = hitPow * Math.exp(-since * 7), sync = b.locked && b.period;
+  if (!sync && since > 2.5) return STILL;          // 沒音樂就回到慢慢飄
+  const ph = sync ? Math.min(1, Math.max(0, 1 - (b.next - now / 1000 - lead) / b.period)) : Math.min(1, since / .45);
+  const o = dance(beatN + ph, d, Math.sin(Math.PI * ph), b.level);
+  if (!sync && since > 1.5) for (const k in o) o[k] *= 2.5 - since;
+  return o;
+}
+function nextBread() {
+  bread = (bread + 1) % BREADS.length; localStorage.bread = bread; breadAt = performance.now();
+  if (!finalN) burst(innerWidth / 2, innerHeight * .36, 26, .45);
+  $('bread').textContent = BREADS[bread].name; clearTimeout(nextBread.t); nextBread.t = setTimeout(() => $('bread').textContent = '換麵包', 1800);
+  if (done) $('layer').textContent = `27 ${BREADS[bread].unit}，全熟`;
 }
 
 /* ---------- 按鈕、全螢幕、螢幕不休眠 ---------- */
@@ -782,15 +895,16 @@ $('fAt').onsubmit = e => {
 $('quick').onclick = e => { if (e.target.dataset.m) startIn(e.target.dataset.m * 60e3); };
 $('ny').onclick = () => { unlock(); dlg.close(); newYear(); };
 $('cancel').onclick = () => dlg.close();
-const act = {mic: flipMic, set: openSet, full: toggle, snd: unlock, oven: flipOven, demo: () => { unlock(); rehearse(); }};
+const act = {bread: nextBread, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: openSet, full: toggle, snd: unlock, oven: flipOven, demo: () => { unlock(); rehearse(); }};
 for (const id in act) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
 addEventListener('keydown', e => {
   if (dlg.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic'}[e.key.toLowerCase()];
+  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread'}[e.key.toLowerCase()];
   if (mic && e.key === ' ') { e.preventDefault(); mic.beat.tap(performance.now() / 1000 + lead); beatHit(performance.now(), .75); }
   if (mic && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); setLead(e.key === 'ArrowRight' ? .015 : -.015); }
   if (mic && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setSens(e.key === 'ArrowUp' ? 1 : -1); }
   if (id) { e.preventDefault(); act[id](); }
+  if (e.key === 'Tab') wake();
   if (e.key !== 'Escape' && e.key !== 'Tab') unlock();
 });
 addEventListener('pointerup', unlock);           // 點畫面任何地方都算開聲音
