@@ -87,7 +87,7 @@ body:not(.awake) #dough{cursor:none}
 </div>
 <script>
 /* 要改倒數終點就改這裡，或在網址加 ?to=2026-12-31T22:00
-   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、O 烤箱聲、M 聽現場、↑↓ 靈敏度、T 設定時間。倒數聲沒有開關，一定會響 */
+   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、O 烤箱聲、M 聽現場、↑↓ 靈敏度、←→ 延後或提早、空白鍵 指定拍點、T 設定時間。倒數聲沒有開關，一定會響 */
 const DEFAULT_TO = '2027-01-01T00:00:00+08:00';
 const BAKE_HOURS = 12;          // 終點前幾小時進爐
 const LAYERS = 27;
@@ -301,7 +301,7 @@ for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => dra
 let last = 0;
 function draw(now) {
   requestAnimationFrame(draw); tick(); listen(now);
-  if (now - last < 30) return;                       // 約 30fps，掛一整晚也不燙
+  if (now - last < (mic ? 12 : 30)) return;          // 平常約 30fps，掛一整晚也不燙；跟拍時全速，才不會慢半格
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   flakeStep(dt);
   if (!ready) return;
@@ -608,12 +608,98 @@ function labels() {
 setInterval(labels, 1000);
 const flipOven = () => { ovenOn = !ovenOn; localStorage.ovenOn = ovenOn ? '1' : '0'; unlock(); mix(); };
 
+/* 抓拍子：先量「突然變大聲」的程度，再找出它重複的週期，最後預測下一拍，提早動作 */
+function beatTracker(hz) {                         // hz：每個頻率格的寬度
+  const EDGE = [60, 150, 260, 450, 800, 1400, 2400, 4200, 8000];
+  const bands = EDGE.slice(1).map((hi, i) => ({a: Math.max(1, Math.round(EDGE[i] / hz)), b: Math.max(2, Math.round(hi / hz)), w: i < 2 ? 1.6 : 1, top: -90, h: []}));
+  const RATE = 60, LEN = 390, env = new Float32Array(LEN);          // 最近 6.5 秒的起音強度
+  let count = 0, clock = null, acc = 0, accN = 0, mean = 0, dev = .1, lastTempo = 0;
+  let period = 0, next = 0, conf = 0, locked = false, miss = 0, cand = 0, candN = 0, flip = 0, lastFire = -9, level = 0;
+  const at = i => env[((count - 1 - i) % LEN + LEN) % LEN];          // i 格以前
+  const lerp = x => { const i = Math.floor(x), f = x - i; return i + 1 >= Math.min(count, LEN) ? 0 : at(i) * (1 - f) + at(i + 1) * f; };
+  function tempo(t, sens) {
+    const n = Math.min(count, LEN); if (n < 200) return;
+    let m = 0; for (let i = 0; i < n; i++) m += at(i); m /= n;
+    const L = 200, ac = new Float32Array(L);
+    for (let k = 0; k < L; k++) { let s = 0; for (let i = 0; i + k < n; i++) s += (at(i) - m) * (at(i + k) - m); ac[k] = s / (n - k); }
+    if (ac[0] < 1e-6) { conf = 0; return; }
+    const A = x => { const i = Math.floor(x); return i + 1 < L ? ac[i] * (1 - x + i) + ac[i + 1] * (x - i) : 0; };
+    let best = 0, bp = 0;
+    for (let p = RATE * 60 / 185; p < RATE * 60 / 62; p *= 1.006) {
+      let s = 0, w = 0; for (let k = 1; k <= 4 && k * p < L - 1; k++) { s += A(k * p) / k ** .3; w += 1 / k ** .3; }
+      s = s / w / ac[0] * Math.exp(-.5 * (Math.log2(p / (RATE * .5)) / .9) ** 2);        // 偏好 120 上下，人最自然的步調
+      if (period && Math.abs(p / RATE / period - 1) < .04) s *= 1.2;                     // 已經跟上的拍子不輕易換
+      if (s > best) { best = s; bp = p; }
+    }
+    conf += (best - conf) * .5;
+    const need = [.34, .27, .21, .16, .12][sens - 1];
+    if (!locked && conf > need) locked = true; else if (locked && conf < need * .6) { locked = false; period = 0; }
+    if (!locked || !bp) return;
+    const p = bp / RATE;
+    if (period && Math.abs(p / period - 1) > .06) {                                      // 換速度要連續三次都同意
+      candN = Math.abs(p / cand - 1) < .05 ? candN + 1 : 1; cand = p; if (candN < 3) return;
+      period = 0;
+    }
+    candN = 0; const fresh = !period; period = fresh ? p : period + (p - period) * .3;
+    // 對齊相位：哪個起點能踩中最多重音
+    const pp = period * RATE, score = o => {
+      let v = 0; for (let k = 0; o + k * pp < n - 2; k++) { const x = o + k * pp; v += (lerp(x) + .5 * (lerp(Math.max(0, x - 1)) + lerp(x + 1))) * Math.exp(-k * pp / 260); }
+      return v;
+    };
+    let bs = -1, bo = 0;
+    for (let o = 0; o < pp; o += .5) { const v = score(o); if (v > bs) { bs = v; bo = o; } }
+    let target = t - bo / RATE; while (target < t) target += period;
+    if (fresh) { next = target; flip = 0; return; }
+    let e = target - next; e -= Math.round(e / period) * period;
+    if (Math.abs(e) < period * .18) { next += e * .35; flip = Math.min(flip, 0); return; }
+    // 想跳到反拍：要明顯比現在的位置好，而且連續好幾次，不然就穩穩留在原地，只在附近微調
+    let near = -1, no = 0; const cur = (((t - next) % period) + period) % period * RATE;
+    for (let d = -3; d <= 3; d += .5) { const v = score(((cur + d) % pp + pp) % pp); if (v > near) { near = v; no = d; } }
+    if (bs > near * 1.25 && ++flip >= 5) { next = target; flip = 0; } else { if (bs <= near * 1.25) flip = Math.min(flip, 0); next -= no / RATE * .35; }
+  }
+  return {
+    get locked() { return locked; }, get bpm() { return period ? 60 / period : 0; }, get conf() { return conf; },
+    get level() { return level; }, get next() { return next; }, get period() { return period; },
+    /* 有人跟著按：拍點就在 t，接下來 20 秒不准自己跳到反拍 */
+    tap(t) { if (period) { next = t + period; flip = -80; } },
+    /* data：各頻率的 dB；t：秒；lead：提早幾秒動作。回傳這一刻的拍子強度，沒有就是 0 */
+    push(data, t, lead, sens) {
+      if (clock === null) clock = t;
+      let flux = 0, W = 0, loudest = -120;
+      for (const b of bands) {
+        let e = 0; for (let i = b.a; i < b.b; i++) e += 10 ** (Math.max(-120, data[i]) / 10);
+        const db = 10 * Math.log10(e + 1e-12); loudest = Math.max(loudest, db);
+        b.top = Math.max(db, b.top - .06, -78);
+        const x = Math.max(0, 1 + (db - b.top) / 30);                                    // 只看各頻帶自己最大聲的 30 dB 內
+        const old = b.h.length ? Math.max(...b.h) : x; b.h.push(x); if (b.h.length > 3) b.h.shift();
+        flux += b.w * Math.max(0, x - (b.h.length > 2 ? (b.h[0] + b.h[1]) / 2 : old)); W += b.w;
+      }
+      level += (Math.min(1, Math.max(0, (loudest + 65) / 45)) - level) * .08;
+      flux = loudest < -76 ? 0 : flux / W;
+      let raw = 0;
+      const over = (flux - mean) / (dev + .012); mean += (flux - mean) * .02; dev += (Math.abs(flux - mean) - dev) * .02;
+      if (over > [6.5, 5.5, 4.6, 3.8, 3][sens - 1] && flux > .05) raw = Math.min(1, .4 + over / 16);
+      while (clock <= t) { env[count % LEN] = Math.max(0, flux - mean); count++; clock += 1 / RATE; }
+      if (t - lastTempo > .25) { lastTempo = t; tempo(t, sens); }
+      if (locked && period) {
+        if (t + lead >= next) {
+          while (next <= t + lead) next += period;
+          if (t - lastFire > period * .55) { lastFire = t; return .75; }
+        }
+        return 0;
+      }
+      if (raw && count > 90 && t - lastFire > .25) { lastFire = t; return raw * .8; }
+      return 0;
+    }
+  };
+}
+
 /* ---------- 聽現場：麥克風抓拍子，可頌跟著跳 ----------
    只在這台電腦上即時分析，不錄音、不上傳。
-   低頻抓大鼓、中高頻抓拍手；比最近一秒的平均突然大聲一截，就算一拍 */
-const NEED = [11, 9, 7, 5.5, 4.5];                 // 靈敏度 1 → 5：要比平均大聲幾 dB
+   跟上節奏之後是「預測下一拍」而不是「聽到才動」，所以不會慢半拍 */
+let lead = Math.min(.3, Math.max(-.1, +(localStorage.lead ?? .075)));   // 提早幾秒動作，抵掉收音與螢幕的延遲
 let mic = null, micBusy = false, sens = Math.min(5, Math.max(1, +localStorage.sens || 3));
-let hitAt = -1e9, hitPow = 0, hitSide = 1, loud = 0, micNote = '', micNoteTimer;
+let hitAt = -1e9, hitPow = 0, hitSide = 1, micNote = '', micNoteTimer;
 async function openMic() {
   // 關掉降噪與自動音量，不然音樂會被當成雜訊濾掉
   const want = {echoCancellation: false, noiseSuppression: false, autoGainControl: false};
@@ -635,9 +721,8 @@ async function flipMic() {
   micBusy = true; unlock();
   try {
     const stream = await openMic(), src = ac.createMediaStreamSource(stream), an = ac.createAnalyser();
-    an.fftSize = 2048; an.smoothingTimeConstant = 0; src.connect(an);
-    const hz = ac.sampleRate / an.fftSize, band = (lo, hi) => ({a: Math.max(1, Math.round(lo / hz)), b: Math.round(hi / hz), mean: null, dev: 3, prev: -120});
-    mic = {stream, src, an, data: new Float32Array(an.frequencyBinCount), bands: [band(40, 170), band(1200, 5000)], since: performance.now(), last: 0};
+    an.fftSize = 1024; an.smoothingTimeConstant = 0; src.connect(an);
+    mic = {stream, src, an, data: new Float32Array(an.frequencyBinCount), beat: beatTracker(ac.sampleRate / an.fftSize), since: performance.now(), last: 0};
     stream.getAudioTracks()[0].onended = closeMic;
   } catch (e) {
     note(e.name === 'NotAllowedError' ? '瀏覽器沒有允許麥克風' : e.name === 'NotFoundError' ? '找不到麥克風' : '麥克風打不開');
@@ -653,27 +738,15 @@ function micLabel() {
   $('mic').textContent = micNote || (mic ? '正在聽現場' : '聽現場');
   $('mic').classList.toggle('on', !!mic || !!micNote); $('mic').setAttribute('aria-pressed', !!mic);
 }
+function setLead(d) { lead = Math.min(.3, Math.max(-.1, lead + d)); localStorage.lead = lead.toFixed(3); note(`${d > 0 ? '提早' : '延後'}一點 ${Math.round(lead * 1000)}`); }
 function setSens(d) { sens = Math.min(5, Math.max(1, sens + d)); localStorage.sens = sens; note(`靈敏度 ${sens} / 5`); }
 function listen(now) {
-  if (!mic || now - mic.last < 12 || now - mic.since < 250) return;      // 最開頭的緩衝還是空的，不能拿來當平均
-  const dt = Math.min(.1, (now - mic.last) / 1000); mic.last = now;
+  if (!mic || now - mic.last < 12 || now - mic.since < 250) return;      // 最開頭的緩衝還是空的
+  mic.last = now;
   mic.an.getFloatFrequencyData(mic.data);
-  const warmup = now - mic.since < 1500;           // 先聽一下熟悉環境，這段學得快、不出拍
-  let best = 0;
-  for (const b of mic.bands) {
-    let e = 0; for (let i = b.a; i <= b.b; i++) e += Math.pow(10, Math.max(-120, mic.data[i]) / 10);
-    const db = 10 * Math.log10(e + 1e-12);
-    if (b.mean === null) b.mean = db;
-    const over = db - b.mean, need = Math.max(NEED[sens - 1], b.dev * 2.2);
-    if (over > need && db > b.prev + 1 && db > -72) best = Math.max(best, over / need);
-    b.prev = db;
-    b.mean += (db - b.mean) * (1 - Math.exp(-dt / (warmup ? .4 : .9)));
-    b.dev += (Math.min(12, Math.abs(over)) * (over < need ? 1 : .3) - b.dev) * (1 - Math.exp(-dt / 1.5));
-    if (b === mic.bands[0]) loud += (Math.min(1, Math.max(0, (db + 65) / 45)) - loud) * (1 - Math.exp(-dt / .25));
-  }
-  // 兩拍至少隔 0.24 秒，不會抖成一團
-  if (best && !warmup && now - hitAt > 240) beatHit(now, Math.min(1, .45 + (best - 1) * .5));
-  $('mic').style.setProperty('--hit', grooving() ? (hitPow * Math.exp(-(now - hitAt) / 130)).toFixed(3) : 0);
+  const power = mic.beat.push(mic.data, now / 1000, lead, sens);
+  if (power) beatHit(now, power);
+  $('mic').style.setProperty('--hit', grooving() ? (hitPow * Math.exp(-(now - hitAt) / 110)).toFixed(3) : 0);
 }
 function beatHit(now, power) {
   hitAt = now; hitPow = power; hitSide = -hitSide;
@@ -682,8 +755,10 @@ function beatHit(now, power) {
 // 最後 10 秒和配樂期間照原本的演出走；配樂播完後繼續跟著現場跳
 const grooving = () => !!mic && !calm && !finalN && (!done || Date.now() - to > (TRACK - LEAD) * 1000);
 function groove(now) {
-  const t = (now - hitAt) / 1000, d = hitPow * Math.exp(-t * 6.5);
-  return {pop: .11 * d + .03 * loud, hop: .07 * hitPow * Math.max(0, Math.sin(Math.min(1, t / .26) * Math.PI)), sway: .30 * d * hitSide};
+  const b = mic.beat, d = hitPow * Math.exp(-(now - hitAt) / 1000 * 7);
+  // 跟上節奏時：兩拍之間浮起來，拍點那一刻落地、脹一下
+  const air = b.locked && b.period ? Math.abs(Math.sin(Math.PI * (b.next - now / 1000 - lead) / b.period)) : 0;
+  return {pop: .13 * d + .03 * b.level, hop: .045 * air, sway: .30 * d * hitSide};
 }
 
 /* ---------- 按鈕、全螢幕、螢幕不休眠 ---------- */
@@ -712,6 +787,8 @@ for (const id in act) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur
 addEventListener('keydown', e => {
   if (dlg.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic'}[e.key.toLowerCase()];
+  if (mic && e.key === ' ') { e.preventDefault(); mic.beat.tap(performance.now() / 1000 + lead); beatHit(performance.now(), .75); }
+  if (mic && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); setLead(e.key === 'ArrowRight' ? .015 : -.015); }
   if (mic && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setSens(e.key === 'ArrowUp' ? 1 : -1); }
   if (id) { e.preventDefault(); act[id](); }
   if (e.key !== 'Escape' && e.key !== 'Tab') unlock();
