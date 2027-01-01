@@ -93,7 +93,7 @@ body.final #note{opacity:0}
 #panel #pin[aria-pressed=true]{background:var(--blue);color:var(--ink)}
 #breads button.pinned::after{content:"";position:absolute;right:3px;top:3px;width:12px;height:12px;background:var(--blue);clip-path:polygon(50% 0,64% 34%,100% 38%,73% 62%,81% 98%,50% 79%,19% 98%,27% 62%,0 38%,36% 34%)}
 .live{transition:opacity .2s}
-body:not(.ear) .live{opacity:.4}
+body:not(.ear) .live,body.clap .live,body.clap #moods,body.clap #jumps{opacity:.4}
 /* 子母畫面：只留甜點和時間 */
 #away{position:fixed;inset:0;display:none;place-items:center;font-size:22px}
 body.out #away{display:grid}
@@ -281,8 +281,8 @@ body:not(.awake) #dough{cursor:none}
 <div class="seg" id="breads" title="切換（B）"></div>
 </div>
 <div class="pane" id="music">
-<h2>聽哪裡的音樂<span id="deaf"></span></h2>
-<div class="seg" id="ears"><button data-v="">不聽</button><button data-v="sys" title="電腦正在播的聲音（C）">電腦</button><button data-v="mic" title="用麥克風聽現場（M）">現場</button></div>
+<h2>跟著什麼跳<span id="deaf"></span></h2>
+<div class="seg" id="ears"><button data-v="">不聽</button><button data-v="sys" title="電腦正在播的聲音（C）">電腦</button><button data-v="mic" title="用麥克風聽現場的音樂（M）">現場</button><button data-v="clap" title="用麥克風聽，拍一下跳一下（L）">拍手</button></div>
 <h2>曲風</h2>
 <div class="seg" id="moods" title="切換（G）"></div>
 <h2>一小節跳幾下<span id="bpm"></span></h2>
@@ -1436,15 +1436,18 @@ function earNet(b64) {
   });
   const mul = (M, x, b, out) => { const c = x.length; for (let i = 0, p = 0; i < out.length; i++) { let s = b[i]; for (let j = 0; j < c; j++) s += M[p++] * x[j]; out[i] = s; } return out; };
   const sig = x => 1 / (1 + Math.exp(-x)), u = new Float32Array(3 * H), v = new Float32Array(3 * H);
-  const gru = (Wx, bx, Wh, bh) => { const h = new Float32Array(H); return x => {
+  const mem = [], gru = (Wx, bx, Wh, bh) => { const h = new Float32Array(H); mem.push(h); return x => {
     mul(Wx, x, bx, u); mul(Wh, h, bh, v);
     for (let i = 0; i < H; i++) { const r = sig(u[i] + v[i]), z = sig(u[H + i] + v[H + i]); h[i] = (1 - z) * Math.tanh(u[2 * H + i] + r * v[2 * H + i]) + z * h[i]; }
     return h; }; };
   const A = gru(Ax, Axb, Ah, Ahb), B = gru(Bx, Bxb, Bh, Bhb), z = new Float32Array(H), o = new Float32Array(2), g = new Float32Array(10);
-  return x => { mul(I, x, Ib, z); for (let i = 0; i < H; i++) if (z[i] < 0) z[i] = 0; const h = B(A(z)); mul(O, h, Ob, o); mul(G, h, Gb, g); return {beat: sig(o[0]), down: sig(o[1]), genre: g}; };
+  const go = x => { mul(I, x, Ib, z); for (let i = 0; i < H; i++) if (z[i] < 0) z[i] = 0; const h = B(A(z)); mul(O, h, Ob, o); mul(G, h, Gb, g); return {beat: sig(o[0]), down: sig(o[1]), genre: g}; };
+  go.reset = () => mem.forEach(h => h.fill(0)); return go;
 }
 const EAR_NET = '/*EAR*/', EAR_LATE = 3 / 60;      // 它要多聽 3 格才確定，所以答案晚 50 毫秒，後面會扣掉
-const newEar = () => { if (EAR_NET.length < 99) return null; const f = bandsOf(), net = earNet(EAR_NET); return db => { const x = f(db), r = net(x); r.up = 0; for (let i = 32; i < 48; i++) r.up += x[i] / 16; return r; }; };
+const newEar = () => { if (EAR_NET.length < 99) return null; let f = bandsOf(); const net = earNet(EAR_NET);
+  const go = db => { const x = f(db), r = net(x); r.up = 0; for (let i = 32; i < 48; i++) r.up += x[i] / 16; return r; };
+  go.reset = () => { f = bandsOf(); net.reset(); }; return go; };
 
 /* 同時追速度與位置：把每一種速度、拍內每一格都當成一種可能，每聽一格就更新各自的機率。
    只有走到拍點時才准換速度，而且差越多越難換，所以不會被一兩個切分音帶走 */
@@ -1489,7 +1492,7 @@ function beatTracker(hz, ear) {                    // hz：每個頻率格的寬
   let period = 0, next = 0, locked = false, sure = false, base = 0, steady = 0, rival = 0, weak = 0, flip = 0, told = false;       // told：使用者跟拍教過的
   const LONG = 1320, past = new Float32Array(LONG);                      // 最近 22 秒，跟拍校正時用來把速度算精確
   let shape = null, lost = 0, taught = 0, seatAt = null;                             // 教過之後：記住一拍之內哪裡輕哪裡重，拿這個形狀對位
-  let beat = 0, due = 0, dueN = 0, one = 0, oneN = 0;                    // beat：第幾拍；one：小節第一拍是除以 4 餘幾
+  let raw = 0, seen = 0, hush = null, woke = -1e9, beat = 0, due = 0, dueN = 0, one = 0, oneN = 0;                    // beat：第幾拍；one：小節第一拍是除以 4 餘幾
   const hitE = [0, 0, 0, 0], newE = [0, 0, 0, 0], tone = new Float32Array(48); let tn = 0, was = null;
   const at = (x, i) => x[((count - 1 - i) % LEN + LEN) % LEN];          // i 格以前
   const lerp = x => { const i = Math.floor(x), f = x - i; return i + 1 >= Math.min(count, LEN) ? 0 : at(env, i) * (1 - f) + at(env, i + 1) * f; };
@@ -1519,7 +1522,7 @@ function beatTracker(hz, ear) {                    // hz：每個頻率格的寬
     if (Math.abs(bd) <= 1) for (let k = 0; k < FOLD; k++) shape[k] += (now[k] - shape[k]) * .02;      // 慢慢跟著歌的變化更新
   }
   function tempo(t, sens) {
-    if (count < 90) return;
+    if (count < 90 || seen - woke < 1.5) return;
     const r = line.read(), p = r.p / RATE, need = [.62, .5, .38, .28, .2][sens - 1];
     conf += (r.sure - conf) * .4;
     weak = conf < need * .5 ? weak + .25 : Math.max(0, weak - .5);
@@ -1596,9 +1599,11 @@ function beatTracker(hz, ear) {                    // hz：每個頻率格的寬
       next = seatAt.last + lead - .03; let k = 0; while (next <= t + lead) { next += period; k++; }
       one = (((beat + 1 - (seatAt.n - 1 + k)) % 4) + 4) % 4; oneN = -64; hitE.fill(0); newE.fill(0);
     },
-    /* data：各頻率的 dB；t：秒；lead：提早幾秒動作。回傳這一刻的拍子強度，沒有就是 0 */
-    push(data, t, lead, sens) {
+    get seen() { return seen; },
+    /* 聽一格。data：各頻率的 dB；t：這一格聲音的時間（秒） */
+    hear(data, t, sens) {
       if (clock === null) clock = t;
+      seen = t;
       let flux = 0, W = 0, loudest = -120, lf = 0;
       bands.forEach((b, q) => {
         let e = 0; for (let i = b.a; i < b.b; i++) e += 10 ** (Math.max(-120, data[i]) / 10);
@@ -1610,17 +1615,23 @@ function beatTracker(hz, ear) {                    // hz：每個頻率格的寬
       });
       level += (Math.min(1, Math.max(0, (loudest + 65) / 45)) - level) * .08;
       if (loudest < -76) { flux = 0; quiet += 1 / 60; if (quiet > 2.5 && locked) release(); } else quiet = 0;          // 安靜一陣子就當作換歌
+      if (hush === null) hush = loudest;                                                   // 先開聽、後放歌：音樂一進來就重新適應，不要拿剛才的安靜當標準
+      if (!locked && loudest > -60 && loudest > hush + 22 && t - woke > 3) { woke = t; hush = loudest; conf = 0; ear?.reset(); line.reset(); }
+      hush += (Math.max(loudest, -100) - hush) * .01;
       flux /= W;
       for (let i = 0; i < 48; i++) tone[i] += Math.max(0, data[i + 3] + 80) / 10; tn++;
-      let raw = 0;
       const over = (flux - mean) / (dev + .012); mean += (flux - mean) * .02; dev += (Math.abs(flux - mean) - dev) * .02;
       if (over > [6.5, 5.5, 4.6, 3.8, 3][sens - 1] && flux > .05) raw = Math.min(1, .4 + over / 16);
-      while (clock <= t) {
+      while (clock <= t + .004) {
         if (ear) heard = ear(data);
         env[count % LEN] = past[count % LONG] = ear ? heard.beat : Math.max(0, flux - mean); low[count % LEN] = ear ? heard.down : lf; if (ear) line.push(heard.beat); count++; clock += 1 / RATE;
       }
       if (t - lastTempo > .25) { lastTempo = t; tempo(t, sens); }
       if (due && t >= due) { bar(t - due + .09); due = 0; }
+    },
+    /* 跳：每畫一格問一次。t：現在；lead：提早幾秒動作。回傳這一刻的拍子強度，沒有就是 0 */
+    step(t, lead) {
+      const hit = raw; raw = 0;
       if (locked && period) {
         if (t + lead >= next) {
           const when = next; while (next <= t + lead) next += period;
@@ -1628,9 +1639,10 @@ function beatTracker(hz, ear) {                    // hz：每個頻率格的寬
         }
         return 0;
       }
-      if (raw && count > 90 && t - lastFire > .25) { lastFire = t; beat++; return raw * .8; }
+      if (hit && count > 90 && t - lastFire > .25) { lastFire = t; beat++; return hit * .8; }
       return 0;
-    }
+    },
+    push(data, t, lead, sens) { this.hear(data, t, sens); return this.step(t, lead); }
   };
 }
 
@@ -1715,7 +1727,7 @@ function moodSense(hz) {
    只在這台電腦上即時分析，不錄音、不上傳。
    跟上節奏之後是「預測下一拍」而不是「聽到才動」，所以不會慢半拍 */
 let lead = .075;                                   // 提早幾秒動作，抵掉收音與螢幕的延遲；兩種來源分開記
-const LEAD_KEY = {mic: 'lead', sys: 'leadSys'}, LEAD_DEFAULT = {mic: .075, sys: .07};
+const LEAD_KEY = {mic: 'lead', sys: 'leadSys'}, LEAD_DEFAULT = {mic: .075, sys: .07, clap: 0};
 let mic = null, micBusy = false, sens = Math.min(5, Math.max(1, +localStorage.sens || 3));
 let hitAt = -1e9, hitPow = 0, hitSide = 1, beatN = 0;
 async function openMic() {
@@ -1745,12 +1757,81 @@ async function openSys() {
   if (!stream.getAudioTracks().length) { stream.getTracks().forEach(t => t.stop()); throw new DOMException('', 'NoAudio'); }
   return stream;
 }
+/* 聽拍手：拍一下跳一下；掌聲連成一片就改看有多熱烈。
+   拍手是高頻一瞬間衝上來，低音很少。比剛才最大聲的小太多就不理，打字、輕碰桌子才不會一直跳 */
+function clapper(hz) {
+  const bin = f => Math.round(f / hz), A = bin(1000), B = bin(8000), C = bin(80), D = bin(500), h = []; let floor = null, last = -9, hits = [], roar = 0, top = -75, all = [];
+  const level = (d, a, b) => { let e = 1e-12; for (let i = a; i < b; i++) e += 10 ** (d[i] / 10); return 10 * Math.log10(e); };
+  return {
+    /* 掌聲有多熱烈，0 到 1 */
+    get roar() { return roar; },
+    /* 聽到一下就回傳力道 0 到 1，沒有就是 0 */
+    hear(d, t, sens) {
+      const hi = level(d, A, B), lo = level(d, C, D); h.push(hi); if (h.length > 8) h.shift();
+      if (floor === null) floor = Math.max(hi, -75);
+      floor = Math.max(-75, hi < floor ? floor + (hi - floor) * .15 : floor + Math.min(.02, hi - floor));      // 環境音量：降得快、升得慢，掌聲再久也不會被當成背景
+      all.push(hi); if (all.length > 60) all.shift();
+      while (hits.length && t - hits[0] > 1.2) hits.shift();
+      const was = h.length > 3 ? Math.min(h[h.length - 2], h[h.length - 3], h[h.length - 4]) : hi, need = [20, 17, 14, 11, 9][sens - 1]; let hit = 0;
+      top = Math.max(top - .03, -75);
+      if (hi > floor + need && hi - was > need * .7 && hi > lo - 4 && hi > top - 16 && t - last > .13) { last = t; top = Math.max(top, hi); hits.push(t); hit = Math.min(1, .45 + (hi - floor - need) / 45); }
+      const s = all.slice().sort((a, b) => a - b), low = s[s.length * .25 | 0];      // 四分之一的時間都很大聲，才是一片掌聲；一下一下拍，中間是安靜的
+      const now = all.length < 40 ? 0 : Math.min(1, Math.max(0, (low - floor - 7) / 22));
+      roar += (now - roar) * (now > roar ? .04 : .025);
+      return hit;
+    }
+  };
+}
+/* 收音走獨立的音訊執行緒，每 1/60 秒交一格，帶著自己的時間。畫面卡住時聲音在外面排隊，不會漏聽 */
+const TAP_SRC = `registerProcessor('tap', class extends AudioWorkletProcessor {
+  constructor() { super(); this.b = new Float32Array(Math.round(sampleRate / 60)); this.n = 0; }
+  process([input]) {
+    const k = input.length; if (!k) return true;
+    for (let i = 0; i < input[0].length; i++) {
+      let v = 0; for (let c = 0; c < k; c++) v += input[c][i]; this.b[this.n++] = v / k;
+      if (this.n === this.b.length) { this.port.postMessage([currentTime + (i + 1) / sampleRate, this.b]); this.n = 0; }
+    }
+    return true;
+  }
+})`;
+/* 最近 1024 點聲音的頻譜（dB），跟 AnalyserNode 算法相同 */
+function spectrum() {
+  const N = 1024, x = new Float32Array(N), re = new Float32Array(N), im = new Float32Array(N), out = new Float32Array(N / 2), rev = new Uint16Array(N);
+  for (let i = 0; i < N; i++) for (let b = 0; b < 10; b++) rev[i] |= (i >> b & 1) << 9 - b;
+  const win = Float32Array.from({length: N}, (_, i) => .42 - .5 * Math.cos(6.283185307 * i / N) + .08 * Math.cos(12.566370614 * i / N));
+  const C = Float32Array.from({length: N / 2}, (_, i) => Math.cos(6.283185307 * i / N)), S = Float32Array.from({length: N / 2}, (_, i) => -Math.sin(6.283185307 * i / N));
+  return more => {
+    x.copyWithin(0, more.length); x.set(more, N - more.length);
+    for (let i = 0; i < N; i++) { re[rev[i]] = x[i] * win[i]; im[i] = 0; }
+    for (let L = 2; L <= N; L *= 2) for (let h = L / 2, s = N / L, i = 0; i < N; i += L) for (let j = 0; j < h; j++) {
+      const a = i + j, b = a + h, t = re[b] * C[j * s] - im[b] * S[j * s], u = re[b] * S[j * s] + im[b] * C[j * s]; re[b] = re[a] - t; im[b] = im[a] - u; re[a] += t; im[a] += u;
+    }
+    for (let i = 0; i < N / 2; i++) out[i] = 20 * Math.log10(Math.hypot(re[i], im[i]) / N + 1e-10);
+    return out;
+  };
+}
 /* 分析用自己的音訊環境，不接喇叭也不接耳機：換成藍牙、輸出裝置卡住或改變取樣率，都不影響抓拍 */
-function hearing(stream) {
+async function hearing(stream) {
   let ear; try { ear = new AudioContext({sampleRate: 48000, sinkId: {type: 'none'}}); } catch { ear = new AudioContext(); }
   const src = ear.createMediaStreamSource(new MediaStream(stream.getAudioTracks())), an = ear.createAnalyser();
   an.fftSize = 1024; an.smoothingTimeConstant = 0; src.connect(an); ear.resume();
-  return {ear, src, an};
+  const got = {ear, src, an, tap: null};
+  try {
+    await ear.audioWorklet.addModule('data:text/javascript;base64,' + btoa(TAP_SRC));      // 用 blob 的話，直接開檔案時會被擋
+    const tap = got.tap = new AudioWorkletNode(ear, 'tap', {numberOfOutputs: 1}), spec = spectrum(), lates = [];
+    tap.port.onmessage = ({data: [at, x]}) => {
+      lates.push(performance.now() / 1000 - at); if (lates.length > 45) lates.shift(); const gap = Math.min(...lates);      // 兩邊時鐘的差：排隊只會讓它變大，所以取最小的；只看最近 0.75 秒，因為電腦卡住時音訊的時鐘會停，之後就一直慢那一截
+      const data = spec(x); if (mic?.tap === tap) hearFrame(data, at + gap);
+    };
+    src.connect(tap).connect(ear.destination);                             // 沒有輸出聲音，接上只是為了讓它一直跑
+  } catch { got.tap = null; }                                                // 不支援就退回每畫一格聽一次
+  return got;
+}
+let clapAt = -1e9, clapPow = 0, clapRaw = 0;
+function hearFrame(data, t) {
+  mic.data = data;
+  if (mic.kind === 'clap') { clapRaw = Math.max(clapRaw, mic.clap.hear(data, t, sens)); return; }
+  mic.beat.hear(data, t, sens); mic.sense.push(data, t, mic.beat.heard);
 }
 /* 收不到聲音就講出來，不要只是站著不動 */
 function checkHearing(now) {
@@ -1764,9 +1845,9 @@ function checkHearing(now) {
   if (!deaf) { $('note').classList.remove('on'); if (!asking) $('say').classList.remove('on'); }
   if (deaf) note(mic.kind === 'sys' ? /Mac/.test(navigator.platform) ? '沒收到電腦的聲音：到系統設定允許瀏覽器「錄製系統聲音」，再重開瀏覽器' : '沒收到電腦的聲音，按 C 兩次重新選來源' : '麥克風沒收到聲音', 8000);
 }
-navigator.mediaDevices?.addEventListener('devicechange', () => {           // 接上或拔掉耳機：重新接一次
+navigator.mediaDevices?.addEventListener('devicechange', async () => {           // 接上或拔掉耳機：重新接一次
   if (!mic) return;
-  mic.src.disconnect(); mic.ear.close(); Object.assign(mic, hearing(mic.stream));
+  const mine = mic, old = mic.ear; mic.src.disconnect(); const next = await hearing(mic.stream); old.close(); if (mic === mine) Object.assign(mic, next); else next.ear.close();
 });
 async function wearing() {                                                // 戴耳機時，麥克風聽不到耳機裡的音樂
   const out = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'audiooutput');
@@ -1778,11 +1859,11 @@ async function flipEar(kind) {
   micBusy = true; unlock();
   try {
     const stream = await (kind === 'sys' ? openSys() : openMic());
-    const {ear, src, an} = hearing(stream);
+    const {ear, src, an, tap} = await hearing(stream);
     lead = +(localStorage[LEAD_KEY[kind]] ?? LEAD_DEFAULT[kind]); lead = LEAD_DEFAULT[kind] + Math.min(15, Math.max(-32, Math.round((lead - LEAD_DEFAULT[kind]) / LEAD_STEP) || 0)) * LEAD_STEP;
-    mic = {kind, stream, ear, src, an, heardAt: performance.now(), deaf: false, data: new Float32Array(an.frequencyBinCount), beat: beatTracker(ear.sampleRate / an.fftSize, newEar()), sense: moodSense(ear.sampleRate / an.fftSize), since: performance.now(), last: 0, sure: false, bpm: 0};
+    mic = {kind, stream, ear, src, an, tap, heardAt: performance.now(), deaf: false, data: new Float32Array(an.frequencyBinCount), beat: beatTracker(ear.sampleRate / an.fftSize, newEar()), sense: moodSense(ear.sampleRate / an.fftSize), clap: clapper(ear.sampleRate / an.fftSize), since: performance.now(), last: 0, sure: false, bpm: 0};
     const mine = mic; stream.getTracks().forEach(t => t.onended = () => { if (mic === mine) closeMic(); });
-    localStorage.ear = kind; note(kind === 'sys' ? '正在聽電腦的聲音' : '正在聽現場的聲音');
+    localStorage.ear = kind; note({sys: '正在聽電腦的聲音', mic: '正在聽現場的聲音', clap: '拍一下手，我就跳一下'}[kind]);
     if (kind === 'mic' && await wearing()) note('你戴著耳機，麥克風聽不到音樂，請改選「電腦」', 8000);
   } catch (e) {
     note(e.name === 'NoAudio' ? '沒有勾到「分享音訊」' : kind === 'sys' ? (e.name === 'NotAllowedError' ? '沒有選來源，或沒有權限' : e.name === 'NotReadableError' ? '要到系統設定允許 Chrome 錄製螢幕與聲音' : '這個瀏覽器聽不到電腦聲音')
@@ -1798,12 +1879,13 @@ function note(text, ms = 3000) {
   if (stage !== window) say(text, null, ms);       // 人在看小視窗，就讓甜點來說
   $('note').textContent = text; $('note').classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => $('note').classList.remove('on'), ms); }
 function micLabel() {
-  document.body.classList.toggle('ear', !!mic); $('ear').setAttribute('aria-pressed', !!mic); pick('ears', mic?.kind || ''); leadLabel(); if (!mic) { $('deaf').textContent = ''; document.body.classList.remove('deaf'); }
+  document.body.classList.toggle('ear', !!mic); document.body.classList.toggle('clap', mic?.kind === 'clap'); $('ear').setAttribute('aria-pressed', !!mic); pick('ears', mic?.kind || ''); leadLabel(); if (!mic) { $('deaf').textContent = ''; document.body.classList.remove('deaf'); }
 }
 /* 提早或延後：0 就是預設值，一格 15 毫秒 */
 const LEAD_STEP = .015, leadAt = () => Math.round((lead - LEAD_DEFAULT[mic.kind]) / LEAD_STEP);
 function setLead(n) {
   if (!mic) return note('先開「聽音樂」才能調');
+  if (mic.kind === 'clap') return note('拍手是聽到就跳，不用調時機');
   n = Math.min(15, Math.max(-32, n)); lead = LEAD_DEFAULT[mic.kind] + n * LEAD_STEP; localStorage[LEAD_KEY[mic.kind]] = lead.toFixed(3);
   leadLabel(); note(leadText() || '拍點：回到 0');
 }
@@ -1812,12 +1894,13 @@ const leadText = () => { const n = mic ? leadAt() : 0; return n ? `${n > 0 ? '�
 const TAPS = 8; let taps = [], learnedAt = -1e9;
 function tapBeat(at) {
   if (!mic) return note('先開「聽音樂」，再跟著拍子按');
+  if (mic.kind === 'clap') return note('拍手模式直接拍手就好');
   const t = at / 1000; if (at - learnedAt < 2500) return;                  // 校正完多按的幾下不算
   const gap = taps.length > 1 ? (taps[taps.length - 1] - taps[0]) / (taps.length - 1) * 1.7 : 2;
   if (taps.length && t - taps[taps.length - 1] > gap) taps = [];
   taps.push(t); mic.beat.tap(t + lead, taps.length === 1); beatHit(performance.now(), .75);
   if (taps.length < TAPS) return note(taps.length === 1 ? '跟著拍子連按 8 下' : `跟著拍子按 ${taps.length} / ${TAPS}`);
-  const expect = -.04 + (mic.kind === 'sys' ? ac?.outputLatency || 0 : 0), now = performance.now() / 1000, got = mic.beat.learn(taps, expect, now); taps = [];
+  const expect = -.04 + (mic.kind === 'sys' ? ac?.outputLatency || 0 : 0), now = performance.now() / 1000, got = mic.beat.learn(taps, expect, mic.beat.seen); taps = [];
   if (!got) return note('按得不太穩，再跟一次');
   learnedAt = at;
   const known = ac?.outputLatency > .08 && mic.kind === 'sys', want = .03 - (got.late ? got.d : expect);
@@ -1830,14 +1913,34 @@ function setSens(d) { sens = Math.min(5, Math.max(1, sens + d)); localStorage.se
 function listen(now) {
   if (!mic || now - mic.last < 12 || now - mic.since < 250) return;      // 最開頭的緩衝還是空的
   mic.last = now;
-  mic.an.getFloatFrequencyData(mic.data);
+  if (!mic.tap) { mic.an.getFloatFrequencyData(mic.data); hearFrame(mic.data, now / 1000); }
   checkHearing(now);
-  const power = mic.beat.push(mic.data, now / 1000, lead, sens), before = mic.sense.mood;
-  mic.sense.push(mic.data, now / 1000, mic.beat.heard);
-  if (mic.sense.mood !== before) moodLabel();
+  if (mic.kind === 'clap') return clapStep(now);
+  const power = mic.beat.step(now / 1000, lead);
+  if (mic.sense.mood !== mic.mood) { mic.mood = mic.sense.mood; moodLabel(); }
   const b = mic.beat; if (power && (!b.locked || (b.beat - b.one) % stride() === 0)) beatHit(now, power);          // 只在要跳的那幾拍落地
   if (b.sure !== mic.sure || (b.sure && Math.abs(b.bpm - mic.bpm) > .6)) { mic.sure = b.sure; mic.bpm = b.bpm; jumpLabel(); }
   for (const id of ['dot', 'clock']) $(id).style.setProperty('--hit', grooving() ? (hitPow * Math.exp(-(now - hitAt) / 110)).toFixed(3) : 0);
+}
+/* 拍一下跳一下，拍越大聲跳越高；一片掌聲時越熱烈跳越瘋，屑也掉越多 */
+function clapStep(now) {
+  const hit = clapRaw, wild = mic.clap.roar; clapRaw = 0;
+  if (hit) { clapAt = hitAt = now; clapPow = hitPow = hit; hitSide = -hitSide; beatN++; }
+  for (const id of ['dot', 'clock']) $(id).style.setProperty('--hit', grooving() ? Math.max(wild * .8, hitPow * Math.exp(-(now - hitAt) / 110)).toFixed(3) : 0);
+  if (!grooving()) return;
+  if (hit && wild < .35) burst(stage.innerWidth / 2 + hitSide * stage.innerWidth * .06, stage.innerHeight * .4, 2 + hit * 6 | 0, .35);
+  if (wild > .35 && now - clapStep.at > 420 - 260 * wild) { clapStep.at = now; burst(stage.innerWidth * (.35 + Math.random() * .3), stage.innerHeight * .4, 4 + wild * 14 | 0, .35 + wild * .3); }
+}
+clapStep.at = 0;
+function clapMove(now) {
+  const o = {...STILL}, u = (now - clapAt) / 1000, T = .26 + .16 * clapPow, wild = mic.clap.roar, w = Math.max(0, (wild - .2) / .8);
+  if (u < T) { const a = Math.sin(Math.PI * u / T); o.hop = (.05 + .15 * clapPow) * a; o.sq = -.10 * clapPow * a; o.roll = .12 * hitSide * clapPow * a; }      // 跳起來
+  else if (u < 1.2) { const v = u - T; o.sq = .20 * clapPow * Math.exp(-v * 9) * Math.cos(v * 20); }                                                            // 落地壓扁，再彈兩下
+  clapMove.t = (clapMove.t || 0) + Math.min(.1, (now - (clapMove.at || now)) / 1000) * (2.2 + 2.2 * w); clapMove.at = now;
+  if (w > 0) { const t = clapMove.t, f = t - Math.floor(t), side = Math.floor(t) % 2 ? -1 : 1, a = Math.sin(Math.PI * f); o.hop = Math.max(o.hop, .16 * w * a); o.roll += .20 * w * side * a; o.sq += .16 * w * Math.exp(-f * 6) * (f < .9 ? 1 : 0); o.yaw = .5 * w * Math.sin(t * 1.7); o.pop = .06 * w; }
+  const k = Math.min(1, (now - (clapMove.was || now)) / 1000 / .03); clapMove.was = now;                                                                          // 上一跳還沒落地又拍了：從現在的高度接著跳
+  for (const i in o) if (typeof o[i] === 'number') o[i] = clapMove.o ? clapMove.o[i] + (o[i] - clapMove.o[i]) * k : o[i];
+  return clapMove.o = o;
 }
 function beatHit(now, power) {
   hitAt = now; hitPow = power; hitSide = -hitSide; beatN++;
@@ -1849,7 +1952,7 @@ function beatHit(now, power) {
 // 最後 10 秒和配樂期間照原本的演出走；配樂播完後繼續跟著現場跳
 const grooving = () => !!mic && !calm && !finalN && (!done || Date.now() - to > (TRACK - LEAD) * 1000);
 /* 舞步：八種感覺各有一組，跳 8 下（一小節只跳一下時是 4 下）自動換下一種。
-   B 是連續的跳動次數（整數＝落地），d 是落地的衝擊，air 是兩下之間騰空的程度，c 每一下左右交替，snap 是頓一下的 c，lag 是拖一點的 c */
+   B 是連續的跳動次數（整數＝落地），d 是落地的衝擊，air 是兩下之間騰空的程度，c 每一下左右交替，snap 是撐著不動、快到拍點才換邊（剛好踩在拍上），lag 是拖一點的 c */
 const smoothTurn = t => { const u = t - Math.floor(t); return u * u * (3 - 2 * u); };
 const MOVES = {
   soft: {
@@ -1866,7 +1969,7 @@ const MOVES = {
   },
   pop: {
     bob:    ({d, air, c}) => ({hop: .07 * air, sq: .12 * d, roll: .10 * c}),               // 輕快點跳
-    wave:   ({B, d}) => ({x: .12 * Math.sin(Math.PI * B), roll: .17 * Math.cos(Math.PI * B), hop: .03 * d}),       // 左右波浪
+    wave:   ({B, c}) => ({x: .12 * c, roll: -.17 * Math.sin(Math.PI * B)}),       // 左右波浪
     peek:   ({air, snap}) => ({yaw: .55 * snap, hop: .05 * air, pop: .05 * air}),          // 探頭
     duet:   ({air, c}) => ({trio: .8, hop: .05 * air, yaw: .25 * c})                       // 找伴一起跳
   },
@@ -1909,15 +2012,19 @@ let jumpLock = 0;                                  // 0 代表自動
 const jumps = (mood, period) => jumpLock || JUMPS.reduce((a, n) => { const off = k => Math.abs(Math.log2(k / (4 * period) / PACE[mood])); return off(n) < off(a) ? n : a; }, 1);
 let moodLock = '';                                 // 空的代表自動
 const moodNow = () => moodLock || mic?.sense.mood || 'dance';
+/* 不管跳哪一種舞，每一拍都輕輕頓一下：慢慢晃的舞步也看得出在拍子上 */
+const STAMP = {soft: .05, jazz: .07, pop: .08, hip: .06, dance: .06, rock: .06, reggae: .09, country: .06};
+const stamp = (o, k, mood) => { o.sq += STAMP[mood] * k; o.hop -= STAMP[mood] * .3 * k; };
 function dance(B, d, air, level, mood, drive = .7, hold = 8) {
   const bar = Math.floor(B);
   if (!seq.cur || bar < seq.at || (bar % 2 === 0 && bar > seq.at && (seq.mood !== mood || bar - seq.at >= hold))) {        // 換感覺也等到雙數拍，才不會抽一下
     seq.prev = seq.cur; seq.mood = mood; seq.cur = MOVES[mood][ORDER[mood][seq.n[mood]++ % 4]]; seq.at = bar - (bar % 2 + 2) % 2;
   }
-  const c = Math.cos(Math.PI * B), s = {B, d, air, c, snap: Math.tanh(2.6 * c) / Math.tanh(2.6), lag: Math.cos(Math.PI * (B - .14))};
+  const c = Math.cos(Math.PI * B), s = {B, d, air, c, snap: (bar % 2 ? -1 : 1) * (1 - 2 * smoothTurn(Math.min(.9999, Math.max(0, (B - bar - .7) / .3)))), lag: Math.cos(Math.PI * (B - .05))};
   const w = seq.prev ? Math.min(1, Math.max(0, B - seq.at)) : 1, out = {on: 1, pop: .03 * level, hop: 0, yaw: 0, nod: 0, roll: 0, sq: 0, x: 0, trio: 0, air};
   const add = (f, k) => { const m = f(s); for (const i in m) out[i] += m[i] * k; };
   add(seq.cur, w); if (w < 1) add(seq.prev, 1 - w);     // 用一拍的時間銜接
+  stamp(out, d / .75, mood);
   const amp = .72 + .4 * drive; for (const i of ['hop', 'roll', 'sq', 'x', 'nod']) out[i] *= amp;                       // 主歌收一點，副歌放開跳
   return out;
 }
@@ -1927,7 +2034,7 @@ $('moods').innerHTML = Object.entries({'': '自動', ...MOODS}).map(([v, name]) 
 function setMood(v) { moodLock = v; moodLabel(); }
 function setJumps(v) { jumpLock = +v; jumpLabel(); }
 function jumpLabel() {
-  pick('jumps', jumpLock ? String(jumpLock) : ''); $('bpm').textContent = mic?.sure ? `${Math.round(mic.bpm)} BPM` : mic ? '聽速度中' : '';
+  pick('jumps', jumpLock ? String(jumpLock) : ''); $('bpm').textContent = mic?.sure ? `${Math.round(mic.bpm)} BPM` : mic && mic.kind !== 'clap' ? '聽速度中' : '';
   for (const b of $('jumps').children) b.classList.toggle('guess', !jumpLock && !!mic?.sure && +b.dataset.v === jumps(moodNow(), mic.beat.period));
 }
 function nextMood() {
@@ -1960,12 +2067,14 @@ function groove(now) {
     return o;
   }
   if (!mic) return done || (resting && pomo?.phase !== 'focus') ? solo(now) : STILL;      // 專注的時候安靜陪著
+  if (mic.kind === 'clap') return clapMove(now);
   const b = mic.beat, since = (now - hitAt) / 1000, d = hitPow * Math.exp(-since * 7), sync = b.locked && b.period;
   if (!sync && since > 2.5) return resting && pomo?.phase !== 'focus' ? solo(now) : STILL;          // 沒音樂就回到慢慢飄；時鐘畫面就自己輕輕動
   const mood = moodNow(), n = sync ? stride() : 1, ph = sync ? Math.min(1, Math.max(0, 1 - (b.next - now / 1000 - lead) / b.period)) : Math.min(1, since / .45);
   const B = sync ? (b.beat - b.one + ph) / n : beatN + ph;
   const jumped = smooth.out && Math.abs(B - smooth.B) > .3; smooth.B = B;                          // 換跳法或重新對拍的瞬間：記下差多少，用 0.35 秒滑過去
   const o = dance(B, d, Math.sin(Math.PI * (B - Math.floor(B))), b.level, mood, mic.sense.drive, n > 2 ? 4 : 8);
+  if (sync && (b.beat - b.one) % n) stamp(o, .6 * Math.exp(-ph * b.period * 7), mood);              // 一小節只大跳一兩下的時候，中間那幾拍也輕輕點一下
   if (jumped) smooth.at = now;
   const u = Math.min(1, (now - smooth.at) / 350);
   if (jumped) {
@@ -2208,11 +2317,11 @@ function miniTour(n) {
 const startTour = () => { panel(false); showTour(0); $('next').focus({preventScroll: true}); };
 $('next').onclick = () => showTour(tourAt + 1);
 $('skip').onclick = () => showTour(-1);
-const act = {pin: togglePin, help: startTour, more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' || !canSys ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: openSet, full: toggle, pip: togglePip, pomo: () => startPomo(pomo ? 0 : +localStorage.pomo || 25), snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
+const act = {pin: togglePin, help: startTour, more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'clap' ? 'clap' : localStorage.ear === 'mic' || !canSys ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), clap: () => flipEar('clap'), set: openSet, full: toggle, pip: togglePip, pomo: () => startPomo(pomo ? 0 : +localStorage.pomo || 25), snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
 for (const id in act) if ($(id)) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
 function onKey(e, small) {                         // small：在子母畫面裡按的，只留用得到的幾個
   if (dlg.open || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view', p: 'look', w: 'pip', r: 'pomo', h: 'help'}[e.key.toLowerCase()];
+  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', l: 'clap', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view', p: 'look', w: 'pip', r: 'pomo', h: 'help'}[e.key.toLowerCase()];
   if (small && id === 'help') return miniTour(0);
   if (small && id && !'bgpwr'.includes(e.key.toLowerCase())) return;
   if (e.key === ' ' && (mic || e.target === document.body)) { e.preventDefault(); tapBeat(small ? performance.now() : e.timeStamp); }
