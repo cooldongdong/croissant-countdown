@@ -70,6 +70,26 @@ body.final #note{opacity:0}
 #panel .row,#panel .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #panel .row button{border-radius:99px;box-shadow:inset 0 0 0 2px var(--blue)}
 #panel button:focus-visible{outline:3px solid #e2952f;outline-offset:2px}
+/* 兩頁疊在同一格，換頁時面板高度不變 */
+#tabs{display:flex;gap:22px;margin:-4px 0 14px}
+#panel #tabs button{height:36px;font-size:20px;border-radius:0;opacity:.45;box-shadow:none}
+#panel #tabs button:hover{background:none;opacity:.8}
+#panel #tabs button[aria-pressed=true]{opacity:1;box-shadow:inset 0 -3px var(--blue)}
+#panes{display:grid}
+.pane{grid-area:1/1}
+.pane:not(.on){visibility:hidden}
+#panel .swatch button{height:70px;font-size:15px;display:grid;justify-items:center;align-content:center;gap:5px}
+.swatch i{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--butter) 50%,var(--blue) 50%);box-shadow:0 0 0 2px #fff9}
+#breads button{font-size:15px!important}
+.live{transition:opacity .2s}
+body:not(.ear) .live{opacity:.4}
+/* 子母畫面：只留甜點和時間 */
+#away{position:fixed;inset:0;display:none;place-items:center;font-size:22px}
+body.out #away{display:grid}
+body.pip header,body.pip #dot{display:none}
+body.pip #dough{cursor:grab}
+body.pip #clock:not(.final){justify-content:center;padding:0;bottom:5vh;font-size:min(16.5vw,22vh)}
+body.pip #clock.big{font-size:min(25vw,27vh)}
 #dlg{margin:auto;border:0;border-radius:28px;padding:32px;width:min(520px,calc(100vw - 32px));background:var(--ink);color:var(--blue);font-family:inherit;font-weight:900}
 #dlg::backdrop{background:#0b1c6e99}
 #dlg h2{font-size:26px;margin:0 0 14px}
@@ -84,15 +104,15 @@ body.final #note{opacity:0}
 #dlg button:hover{background:var(--butter);color:var(--blue)}
 #dlg :focus-visible{outline:3px solid #e2952f;outline-offset:2px}
 #err{color:#b3261e;font-size:16px;min-height:1.5em;margin-top:10px}
-@media (max-width:900px){#tools{--w:min(84px,21vw);gap:6px}#tools button{font-size:15px}
+@media (max-width:900px){#tools{--w:min(84px,21vw);gap:6px}#tools:has(#pip:not([hidden])){--w:min(84px,17vw)}#tools button{font-size:15px}
 #tools,#dot{top:92px}#note,#snd:not(.urgent){top:124px}#panel{top:126px;right:50%;transform:translateX(50%)}}
-@media (max-height:850px){#panel{padding:12px 18px}#panel .seg{margin-bottom:7px;padding:3px}#panel h2{margin-bottom:2px;font-size:14px}#panel button{height:30px}}
-@media (max-height:620px){#panel{bottom:8px;overflow-y:auto}}
+@media (max-height:670px){#panel{padding:12px 18px}#panel .seg{margin-bottom:7px;padding:3px}#panel h2{margin-bottom:2px;font-size:14px}#panel button{height:30px}}
+@media (max-height:520px){#panel{bottom:8px;overflow-y:auto}}
 /* 風格：除了活力，其他四種都安靜一點。--blue 是深色，--butter 是淺色底，--ink 是深底上的字 */
-body[data-look=japan]{--blue:#46606b;--butter:#e4ece7;--ink:#f6f2e8;--accent:#e3a195;--digits:"KS Maru";--dw:.64em}
-body[data-look=plain]{--blue:#57504a;--butter:#f2eee5;--ink:#f0eadf;--accent:#a5484a;--digits:"KS Plain";--dw:.66em}
-body[data-look=wabi]{--blue:#332d28;--butter:#c9bdae;--ink:#dacfbf;--accent:#a8714d;--digits:"KS Mincho";--dw:.6em;--han:"KS Serif"}
-body[data-look=nordic]{--blue:#27404a;--butter:#eff0ec;--ink:#ecebe3;--accent:#d3a03c;--digits:"KS Jost";--dw:.58em}
+[data-look=japan]{--blue:#46606b;--butter:#e4ece7;--ink:#f6f2e8;--accent:#e3a195;--digits:"KS Maru";--dw:.64em}
+[data-look=plain]{--blue:#57504a;--butter:#f2eee5;--ink:#f0eadf;--accent:#a5484a;--digits:"KS Plain";--dw:.66em}
+[data-look=wabi]{--blue:#332d28;--butter:#c9bdae;--ink:#dacfbf;--accent:#a8714d;--digits:"KS Mincho";--dw:.6em;--han:"KS Serif"}
+[data-look=nordic]{--blue:#27404a;--butter:#eff0ec;--ink:#ecebe3;--accent:#d3a03c;--digits:"KS Jost";--dw:.58em}
 body.quiet{font-family:var(--han,"KS Soft"),"PingFang TC","Noto Sans TC",sans-serif;font-weight:500;transition-duration:1.2s}
 .quiet header{font-size:clamp(15px,1.35vw,26px);letter-spacing:.08em}
 .quiet #clock,.quiet #clock.big{font-family:var(--digits),system-ui,sans-serif;font-size:min(15vw,24vh);bottom:clamp(40px,10vh,110px)}
@@ -111,6 +131,7 @@ body.done{--page:var(--butter);--on:var(--blue)}
 .done.quiet:not(.final) #shade{background:radial-gradient(closest-side,#4a382859,#4a38282b 45%,#4a382800)}
 [data-look=nordic]:not(.final) #disc{display:block;background:color-mix(in srgb,var(--ink) 11%,var(--page));transition:background-color 1.2s}
 .done[data-look=nordic] #disc{background:color-mix(in srgb,var(--accent) 24%,var(--page))}
+[data-look=pop]{--blue:#1b3fd6;--butter:#ffd84a;--ink:#fff3cf}
 body[data-look=wabi]::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.3;mix-blend-mode:soft-light;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='1000'%3E%3Cfilter id='a' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='6'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 2.4 0 0 0 -.7'/%3E%3C/filter%3E%3Crect width='1600' height='1000' filter='url(%23a)'/%3E%3C/svg%3E") center/cover}
 body[data-look=wabi]:not(.done)::before{opacity:.14}
 body[data-look=plain]:not(.done){--accent:#c9807c}
@@ -136,32 +157,43 @@ body:not(.awake) #dough{cursor:none}
 <div id="foot"><button id="ny">回到跨年倒數</button><button id="cancel">取消</button></div>
 </dialog>
 <i id="dot" aria-hidden="true"></i>
+<p id="away">甜點在子母畫面裡陪你</p>
 <button id="snd">點一下開啟聲音</button>
 <p id="note" role="status"></p>
 <div id="tools">
-<button id="bread" title="換一種麵包（B）">換麵包</button>
+<button id="bread" title="換一種甜點（B）">換甜點</button>
 <button id="ear" title="跟著音樂跳" aria-pressed="false">聽音樂</button>
 <button id="more" title="設定（S）" aria-expanded="false" aria-controls="panel">設定</button>
+<button id="pip" title="開一個小視窗，浮在其他程式上面（W）" aria-pressed="false" hidden>子母畫面</button>
 <button id="full" title="全螢幕（F）">全螢幕</button>
 </div>
 <section id="panel" aria-label="設定" hidden>
+<div id="tabs" role="tablist"><button role="tab" data-v="room">外觀</button><button role="tab" data-v="music">音樂</button></div>
+<div id="panes">
+<div class="pane" id="room">
 <h2>風格</h2>
-<div class="seg" id="looks" title="切換（P）"></div>
+<div class="seg swatch" id="looks" title="切換（P）"></div>
+<h2>甜點</h2>
+<div class="seg" id="breads" title="切換（B）"></div>
+<div class="two"><div><h2>顯示</h2><div class="seg" id="views" title="切換（K）"><button data-v="clock">時鐘</button><button data-v="count">倒數</button></div></div>
+<div><h2>烤箱聲</h2><div class="seg" id="ovens" title="切換（O）"><button data-v="">關</button><button data-v="1">開</button></div></div></div>
+<div class="row"><button id="set" title="設定時間（T）">設定倒數</button><button id="demo" title="彩排最後 10 秒（D）">彩排</button></div>
+</div>
+<div class="pane" id="music">
 <h2>聽哪裡的音樂<span id="deaf"></span></h2>
 <div class="seg" id="ears"><button data-v="">不聽</button><button data-v="sys" title="電腦正在播的聲音（C）">電腦</button><button data-v="mic" title="用麥克風聽現場（M）">現場</button></div>
 <h2>曲風</h2>
 <div class="seg" id="moods" title="切換（G）"></div>
 <h2>一小節跳幾下<span id="bpm"></span></h2>
 <div class="seg" id="jumps" title="按 0、1、2、4 切換"><button data-v="">自動</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="4">4</button></div>
-<h2>跳的時機<span id="leadNow"></span></h2>
-<div class="seg" id="leads"><button data-v="-1" title="←">延後</button><button data-v="0">歸零</button><button data-v="1" title="→">提早</button><button data-tap title="跟著拍子連按 8 下（空白鍵）">跟拍</button></div>
-<div class="two"><div><h2>畫面</h2><div class="seg" id="views" title="切換（K）"><button data-v="count">倒數</button><button data-v="clock">時鐘</button></div></div>
-<div><h2>烤箱聲</h2><div class="seg" id="ovens" title="切換（O）"><button data-v="">關</button><button data-v="1">開</button></div></div></div>
-<div class="row"><button id="set" title="設定時間（T）">設定時間</button><button id="demo" title="彩排最後 10 秒（D）">彩排</button></div>
+<h2 class="live">跳的時機<span id="leadNow"></span></h2>
+<div class="seg live" id="leads"><button data-v="-1" title="←">延後</button><button data-v="0">歸零</button><button data-v="1" title="→">提早</button><button data-tap title="跟著拍子連按 8 下（空白鍵）">跟拍</button></div>
+</div>
+</div>
 </section>
 <script>
 /* 要改倒數終點就改這裡，或在網址加 ?to=2026-12-31T22:00
-   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、S 設定、O 烤箱聲、K 倒數或時鐘、P 風格、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、0 1 2 4 一小節跳幾下、↑↓ 靈敏度、←→ 延後或提早、空白鍵 跟拍（連按 8 下校正）、T 設定時間。倒數聲沒有開關，一定會響 */
+   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、S 設定、O 烤箱聲、K 倒數或時鐘、P 風格、W 子母畫面、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、0 1 2 4 一小節跳幾下、↑↓ 靈敏度、←→ 延後或提早、空白鍵 跟拍（連按 8 下校正）、T 設定時間。倒數聲沒有開關，一定會響 */
 const DEFAULT_TO = '2027-01-01T00:00:00+08:00';
 const BAKE_HOURS = 12;          // 終點前幾小時開始發酵
 
@@ -179,7 +211,8 @@ let isNewYear = !q.has('to') && !custom;
 /* 時鐘：不倒數的時候陪在旁邊報時。選過就照選的；沒選過的話，跨年過了一天就自動變時鐘 */
 const wantClock = () => localStorage.view ? localStorage.view === 'clock' : Date.now() > NEW_YEAR + 864e5;
 let clockOn = !custom && !q.has('to') && !q.has('demo') && wantClock(), resting = false, sunny = false;
-const $ = id => document.getElementById(id);
+const els = {}, $ = id => els[id] ??= document.getElementById(id);      // 記住元素，搬到子母畫面之後還找得到
+let stage = window;                                // 甜點現在在哪個視窗
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- 時鐘 ---------- */
@@ -203,11 +236,11 @@ function setLook(v) {
 const heatOf = n => L.hot ? `color-mix(in oklab, ${L.hot} ${(11 - n) * 10}%, var(--blue))` : HEAT[n - 1];
 /* 可以烤的東西。要加新的，在 shader 的 shape() 加一種造型。steps：發酵、膨脹、上色、收尾時寫什麼；out：出爐 */
 const BREADS = [
-  {name: '可頌', zoom: 1, wide: 1, foot: 0.9, steps: ['麵團發酵中', '奶油融化，層層撐開', '烤上色中', '快出爐了'], out: '外酥內軟'},
-  {name: '法國麵包', zoom: 1, wide: 1.15, foot: 0.5, steps: ['麵團發酵中', '割痕裂開中', '烤硬外皮中', '快出爐了'], out: '外脆內軟'},
-  {name: '吐司', zoom: .84, wide: 0.85, foot: 1, turn: .62, steps: ['麵團發酵中', '在烤模裡長高', '烤上色中', '快出爐了'], out: '切好片了'},
-  {name: '甜甜圈', zoom: .78, wide: 0.75, foot: 0.95, steps: ['麵團發酵中', '下鍋膨脹中', '炸上色中', '淋糖霜中'], out: '撒好糖粒了'},
-  {name: '菠蘿麵包', zoom: 1, wide: 0.72, foot: 0.85, steps: ['麵團發酵中', '酥皮裂開中', '烤上色中', '快出爐了'], out: '外酥內軟'}
+  {name: '可頌', tag: '可頌', zoom: 1, wide: 1, foot: 0.9, steps: ['麵團發酵中', '奶油融化，層層撐開', '烤上色中', '快出爐了'], out: '外酥內軟'},
+  {name: '法國麵包', tag: '法棍', zoom: 1, wide: 1.15, foot: 0.5, steps: ['麵團發酵中', '割痕裂開中', '烤硬外皮中', '快出爐了'], out: '外脆內軟'},
+  {name: '吐司', tag: '吐司', zoom: .84, wide: 0.85, foot: 1, turn: .62, steps: ['麵團發酵中', '在烤模裡長高', '烤上色中', '快出爐了'], out: '切好片了'},
+  {name: '甜甜圈', tag: '甜甜圈', zoom: .78, wide: 0.75, foot: 0.95, steps: ['麵團發酵中', '下鍋膨脹中', '炸上色中', '淋糖霜中'], out: '撒好糖粒了'},
+  {name: '菠蘿麵包', tag: '菠蘿', zoom: 1, wide: 0.72, foot: 0.85, steps: ['麵團發酵中', '酥皮裂開中', '烤上色中', '快出爐了'], out: '外酥內軟'}
 ];
 const stepOf = p => BREADS[bread].steps[p < .3 ? 0 : p < .62 ? 1 : p < .86 ? 2 : 3];
 let bread = (Math.max(0, +(q.get('bread') ?? localStorage.bread) || 0) | 0) % BREADS.length, breadAt = -1e9;
@@ -226,7 +259,7 @@ function setFinal(n) {
   document.body.style.backgroundColor = n ? heatOf(n) : '';
   if (n && before > n) for (let i = n; i < before; i++) {      // 少掉的那幾顆爆成酥皮
     const [x, y] = ringPos(i);
-    burst((x + 1) / 2 * innerWidth, (1 - y) / 2 * innerHeight, 34, .5);
+    burst((x + 1) / 2 * stage.innerWidth, (1 - y) / 2 * stage.innerHeight, 34, .5);
   }
 }
 const HELLO = [[5, '夜深了，早點休息'], [11, '早安'], [14, '午安'], [18, '下午茶時間'], [23, '晚上好'], [24, '夜深了，早點休息']];
@@ -259,7 +292,7 @@ function tick() {
       $('line').textContent = isNewYear ? '出爐了，新年快樂！' : '出爐了！';
       $('layer').textContent = BREADS[bread].out;
       document.title = '出爐了！';
-      if (left > -60e3) burst(innerWidth / 2, innerHeight * .36, 260, 1);
+      if (left > -60e3) burst(stage.innerWidth / 2, stage.innerHeight * .36, 260, 1);
       mix();
     }
     setClock(isNewYear ? '2027' : '00:00', 'big');
@@ -429,7 +462,7 @@ function mesh(A, B) {
 }
 /* 最後 10 秒：第 i 顆在圈上的位置，第 0 顆在正上方 */
 function ringPos(i) {
-  const a = i / 10 * 2 * Math.PI, tall = innerWidth / innerHeight < .8;
+  const a = i / 10 * 2 * Math.PI, tall = stage.innerWidth / stage.innerHeight < .8;
   return [Math.sin(a) * (tall ? .70 : .78), Math.cos(a) * (tall ? .58 : .74)];
 }
 function setup() {
@@ -464,13 +497,15 @@ cv.addEventListener('pointermove', e => {
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => drag = null);
 
 let last = 0;
+let turn = 0;
+function loop(id = ++turn) { stage.requestAnimationFrame(() => { if (id === turn) { loop(id); draw(performance.now()); } }); }      // 用甜點所在視窗的節奏畫，原本的分頁藏起來也不會停
 function draw(now) {
-  requestAnimationFrame(draw); tick(); listen(now);
+  tick(); listen(now);
   if (now - last < (mic ? 12 : 30)) return;          // 平常約 30fps，掛一整晚也不燙；跟拍時全速，才不會慢半格
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   flakeStep(dt);
   if (!ready) return;
-  const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  const dpr = Math.min(stage.devicePixelRatio || 1, 2), w = Math.round(stage.innerWidth * dpr), h = Math.round(stage.innerHeight * dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   if (!drag) {
     yaw += vy; vy *= .94;
@@ -483,16 +518,16 @@ function draw(now) {
     const u = Math.min(1, (now - doneAt) / 2200), e = 1 - Math.pow(1 - u, 4);
     spin = e * 6.28318; pop = 1 + .08 * Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u);
     const m = (Date.now() - to) / 1000;                  // 跟著配樂的拍子彈，每 8 秒再噴一次酥皮
-    if (m < 33 && Math.floor(m / 8) > phrase) { phrase = Math.floor(m / 8); burst(innerWidth / 2, innerHeight * .36, 130, 1); }
+    if (m < 33 && Math.floor(m / 8) > phrase) { phrase = Math.floor(m / 8); burst(stage.innerWidth / 2, stage.innerHeight * .36, 130, 1); }
   }
   const live = {...groove(now)};                     // 跟著拍子跳
   for (const k of ['pop', 'hop', 'roll', 'sq', 'x', 'nod']) live[k] *= L.move;
   pop += live.pop;
   const sw = Math.min(1, (now - breadAt) / 520);     // 換麵包：彈出來
   if (sw < 1 && !calm) { pop *= 1 - Math.pow(1 - sw, 3) * .75 + .16 * Math.sin(Math.PI * sw); spin += (1 - Math.pow(1 - sw, 3)) * 6.28318; }
-  const asp = innerWidth / innerHeight, tall = asp < .8;
-  const size = (tall ? .56 * asp : Math.min(.60, .42 * asp)) * L.size * pop, mini = tall ? .20 * asp : Math.min(.155, .125 * asp);
-  const ground = (tall ? .22 : .27) + L.y, home = ground + k * .012 * L.move * Math.sin(t * .8) + live.hop, mid = tall ? 0 : L.x;
+  const asp = stage.innerWidth / stage.innerHeight, tall = asp < .8;
+  const size = (tall ? .56 * asp : stage === window ? Math.min(.60, .42 * asp) : Math.min(.62, .50 * asp)) * (stage === window ? L.size : Math.max(.88, L.size)) * pop, mini = tall ? .20 * asp : Math.min(.155, .125 * asp);
+  const ground = (tall ? .22 : .27) + L.y, home = ground + k * .012 * L.move * Math.sin(t * .8) + live.hop, mid = tall || stage !== window ? 0 : L.x;
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.uniform1f(U.T, t); gl.uniform1f(U.SA, L.sat); gl.uniform1f(U.GL, L.gloss);
   const day = done || sunny ? 1 : 0, dots = L.bits ? [rgb(L.bits[0]), rgb(L.bits[1]), rgb(L.bits[0])] : [[1, .95, .7], [1, .82, .15], [.25, .45, 1]];
@@ -521,9 +556,9 @@ function draw(now) {
     return;
   }
   if (look !== 'pop') {                              // 桌面上的影子：跳得越高，影子越小越淡
-    const up = Math.max(0, home - ground), W = size * innerHeight * 1.5 * BREADS[bread].wide * (1 - up * 1.2), cx = (1 + mid + live.x) / 2 * innerWidth, cy = (1 - ground + size / pop * BREADS[bread].foot) / 2 * innerHeight;
+    const up = Math.max(0, home - ground), W = size * stage.innerHeight * 1.5 * BREADS[bread].wide * (1 - up * 1.2), cx = (1 + mid + live.x) / 2 * stage.innerWidth, cy = (1 - ground + size / pop * BREADS[bread].foot) / 2 * stage.innerHeight;
     Object.assign($('shade').style, {width: W + 'px', height: W * .17 + 'px', transform: `translate(${cx - W / 2}px,${cy - W * .085}px)`, opacity: Math.max(.2, 1 - up * 5)});
-    if (look === 'nordic') { const d = size / pop * innerHeight * 1.3; Object.assign($('disc').style, {width: d + 'px', height: d + 'px', transform: `translate(${(1 + mid) / 2 * innerWidth - d / 2}px,${(1 - ground) / 2 * innerHeight - d / 2}px)`}); }
+    if (look === 'nordic') { const d = size / pop * stage.innerHeight * 1.3; Object.assign($('disc').style, {width: d + 'px', height: d + 'px', transform: `translate(${(1 + mid) / 2 * stage.innerWidth - d / 2}px,${(1 - ground) / 2 * stage.innerHeight - d / 2}px)`}); }
   }
   // 出爐時，圈上最後那一顆長大變成主角
   const g = done && !calm ? 1 - Math.pow(1 - Math.min(1, (now - doneAt) / 700), 3) : 1;
@@ -554,8 +589,8 @@ const CRUMBS = [                                   // 照 BREADS 的順序：[�
 ];
 function burst(x, y, n, power) {
   if (calm) return;
-  if (fc.width !== innerWidth || fc.height !== innerHeight) { fc.width = innerWidth; fc.height = innerHeight; }
-  const m = Math.max(innerWidth, innerHeight), big = power === 1, kinds = CRUMBS[bread], sweet = bread === 3 && L.bits; n = Math.ceil(n * L.crumbs);
+  if (fc.width !== stage.innerWidth || fc.height !== stage.innerHeight) { fc.width = stage.innerWidth; fc.height = stage.innerHeight; }
+  const m = Math.max(stage.innerWidth, stage.innerHeight), big = power === 1, kinds = CRUMBS[bread], sweet = bread === 3 && L.bits; n = Math.ceil(n * L.crumbs);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283, v = (.15 + Math.random() * .75) * m * power, r0 = m * (big ? .12 : .02);
     const [kind, , cols] = kinds[1] && Math.random() > kinds[0][1] ? kinds[1] : kinds[0];
@@ -1189,9 +1224,9 @@ function listen(now) {
 function beatHit(now, power) {
   hitAt = now; hitPow = power; hitSide = -hitSide; beatN++;
   if (!grooving() || power <= .7) return;
-  const m = moodNow(), high = mic.sense.drive > .85, side = innerWidth / 2 + (Math.random() - .5) * innerWidth * .3;   // 抒情、爵士不掉屑，舞曲副歌掉最多
-  if (m === 'dance' && high && beatN % 8 === 0) burst(innerWidth / 2, innerHeight * .4, 30, .55);
-  else if ({rock: high || beatN % 2, dance: beatN % 2, pop: beatN % 4 === 0, country: beatN % 2, hip: beatN % 4 === 0, reggae: beatN % 4 === 0}[m]) burst(side, innerHeight * .4, m === 'rock' ? 6 : 4, .35);
+  const m = moodNow(), high = mic.sense.drive > .85, side = stage.innerWidth / 2 + (Math.random() - .5) * stage.innerWidth * .3;   // 抒情、爵士不掉屑，舞曲副歌掉最多
+  if (m === 'dance' && high && beatN % 8 === 0) burst(stage.innerWidth / 2, stage.innerHeight * .4, 30, .55);
+  else if ({rock: high || beatN % 2, dance: beatN % 2, pop: beatN % 4 === 0, country: beatN % 2, hip: beatN % 4 === 0, reggae: beatN % 4 === 0}[m]) burst(side, stage.innerHeight * .4, m === 'rock' ? 6 : 4, .35);
 }
 // 最後 10 秒和配樂期間照原本的演出走；配樂播完後繼續跟著現場跳
 const grooving = () => !!mic && !calm && !finalN && (!done || Date.now() - to > (TRACK - LEAD) * 1000);
@@ -1268,7 +1303,7 @@ function dance(B, d, air, level, mood, drive = .7, hold = 8) {
   const amp = .72 + .4 * drive; for (const i of ['hop', 'roll', 'sq', 'x', 'nod']) out[i] *= amp;                       // 主歌收一點，副歌放開跳
   return out;
 }
-$('looks').innerHTML = Object.entries(LOOKS).map(([v, l]) => `<button data-v="${v}">${l.name}</button>`).join('');
+$('looks').innerHTML = Object.entries(LOOKS).map(([v, l]) => `<button data-v="${v}"><i data-look="${v}"></i>${l.name}</button>`).join('');
 const chooseLook = v => { localStorage.look = v; setLook(v); }, LOOK_IDS = Object.keys(LOOKS);
 $('moods').innerHTML = Object.entries({'': '自動', ...MOODS}).map(([v, name]) => `<button data-v="${v}">${name}</button>`).join('');
 function setMood(v) { moodLock = v; moodLabel(); }
@@ -1324,12 +1359,44 @@ function groove(now) {
   if (!sync && since > 1.5) for (const k in o) o[k] *= 2.5 - since;
   return o;
 }
-function nextBread() {
-  bread = (bread + 1) % BREADS.length; localStorage.bread = bread; breadAt = performance.now();
-  if (!finalN) burst(innerWidth / 2, innerHeight * .36, 26, .45);
-  $('bread').textContent = BREADS[bread].name; clearTimeout(nextBread.t); nextBread.t = setTimeout(() => $('bread').textContent = '換麵包', 1800);
+function setBread(i) {
+  if (i === bread) return;
+  bread = i; localStorage.bread = bread; breadAt = performance.now(); breadLabel();
+  if (!finalN) burst(stage.innerWidth / 2, stage.innerHeight * .36, 26, .45);
   if (done) $('layer').textContent = BREADS[bread].out;
 }
+const breadLabel = () => pick('breads', String(bread));
+function nextBread() {
+  setBread((bread + 1) % BREADS.length);
+  $('bread').textContent = BREADS[bread].name; clearTimeout(nextBread.t); nextBread.t = setTimeout(() => $('bread').textContent = '換甜點', 1800);
+}
+$('breads').innerHTML = BREADS.map((b, i) => `<button data-v="${i}" title="${b.name}">${b.tag}</button>`).join('');
+
+/* ---------- 子母畫面：把甜點和時間整個搬到一個永遠在最上層的小視窗，關掉再搬回來 ---------- */
+const STAGE = ['disc', 'shade', 'dough', 'clock', 'flakes'];
+const mirror = () => { const b = stage.document.body, d = document.body; b.className = d.className.replace(/\bout\b/, '') + ' pip'; b.dataset.look = d.dataset.look; b.style.backgroundColor = d.style.backgroundColor; };
+new MutationObserver(() => { if (stage !== window) mirror(); }).observe(document.body, {attributes: true});
+let pipBusy = false;
+async function togglePip() {
+  if (stage !== window) return stage.close();
+  if (!window.documentPictureInPicture) return note('這個瀏覽器不支援子母畫面，請用電腦版 Chrome 或 Edge');
+  if (pipBusy) return;
+  pipBusy = true;
+  try {
+    const w = await documentPictureInPicture.requestWindow({width: 320, height: 320}), home = document.createComment('');
+    $('disc').before(home); w.document.title = '陪伴中'; w.document.documentElement.lang = 'zh-Hant';
+    for (const c of document.querySelectorAll('style')) w.document.head.append(w.document.importNode(c, true));
+    STAGE.forEach(id => w.document.body.append($(id)));
+    stage = w; bits = []; drag = null; document.body.classList.add('out'); mirror(); $('pip').setAttribute('aria-pressed', true); panel(false); loop();
+    w.addEventListener('keydown', e => onKey(e, true));
+    w.addEventListener('pagehide', () => {
+      home.before(...STAGE.map($)); home.remove(); stage = window; bits = []; drag = null;
+      document.body.classList.remove('out'); $('pip').setAttribute('aria-pressed', false); loop();
+    }, {once: true});
+  } catch (e) { note('子母畫面打不開，換成 Chrome 或 Edge 試試'); }
+  pipBusy = false;
+}
+$('pip').hidden = !window.documentPictureInPicture;
 
 /* ---------- 按鈕、全螢幕、螢幕不休眠 ---------- */
 const toggle = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
@@ -1357,16 +1424,20 @@ $('ears').onclick = e => { const v = e.target.dataset.v; if (v === undefined || 
 $('moods').onclick = e => { if (e.target.dataset.v !== undefined) setMood(e.target.dataset.v); };
 $('jumps').onclick = e => { if (e.target.dataset.v !== undefined) setJumps(e.target.dataset.v); };
 $('leads').onclick = e => { if (e.target.dataset.tap !== undefined) return tapBeat(e.timeStamp); const v = e.target.dataset.v; if (v !== undefined) setLead(+v && mic ? leadAt() + +v : 0); };
-$('looks').onclick = e => { if (e.target.dataset.v) chooseLook(e.target.dataset.v); };
+const setTab = v => { pick('tabs', v); for (const id of ['room', 'music']) $(id).classList.toggle('on', id === v); };
+$('tabs').onclick = e => { if (e.target.dataset.v) setTab(e.target.dataset.v); };
+$('breads').onclick = e => { if (e.target.dataset.v) setBread(+e.target.dataset.v); };
+$('looks').onclick = e => { const b = e.target.closest('button'); if (b) chooseLook(b.dataset.v); };
 $('views').onclick = e => { if (e.target.dataset.v) setView(e.target.dataset.v); };
 $('ovens').onclick = e => { const v = e.target.dataset.v; if (v !== undefined && !!v !== ovenOn) { flipOven(); labels(); } };
 cv.addEventListener('pointerdown', () => { if (!$('panel').hidden) panel(false); });
-const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: () => { panel(false); openSet(); }, full: toggle, snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
+const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: () => { panel(false); openSet(); }, full: toggle, pip: togglePip, snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
 for (const id in act) if ($(id)) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
-addEventListener('keydown', e => {
+function onKey(e, small) {                         // small：在子母畫面裡按的，只留用得到的幾個
   if (dlg.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view', p: 'look'}[e.key.toLowerCase()];
-  if (e.key === ' ' && (mic || e.target === document.body)) { e.preventDefault(); tapBeat(e.timeStamp); }
+  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view', p: 'look', w: 'pip'}[e.key.toLowerCase()];
+  if (small && id && !'bgkpw'.includes(e.key.toLowerCase())) return;
+  if (e.key === ' ' && (mic || e.target === document.body)) { e.preventDefault(); tapBeat(small ? performance.now() : e.timeStamp); }
   if (mic && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); setLead(leadAt() + (e.key === 'ArrowRight' ? 1 : -1)); }
   if (mic && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setSens(e.key === 'ArrowUp' ? 1 : -1); }
   if ('0124'.includes(e.key)) { setJumps(e.key); note(jumpLock ? `一小節跳 ${jumpLock} 下` : '一小節跳幾下：自動'); }
@@ -1374,7 +1445,8 @@ addEventListener('keydown', e => {
   if (e.key === 'Tab') wake();
   if (e.key === 'Escape' && !$('panel').hidden) panel(false);
   if (e.key !== 'Escape' && e.key !== 'Tab') unlock();
-});
+}
+addEventListener('keydown', e => onKey(e));
 addEventListener('pointerup', unlock);           // 點畫面任何地方都算開聲音
 document.addEventListener('fullscreenchange', () => { unlock(); $('full').textContent = document.fullscreenElement ? '離開' : '全螢幕'; });
 let hide;
@@ -1383,7 +1455,7 @@ addEventListener('pointermove', wake); addEventListener('pointerdown', wake); wa
 const stayOn = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {}); };
 document.addEventListener('visibilitychange', stayOn); addEventListener('pointerdown', stayOn); stayOn();
 
-setLook(look); labels(); micLabel(); moodLabel(); viewLabel(); setInterval(tick, 100); requestAnimationFrame(draw);
+setLook(look); setTab('room'); breadLabel(); labels(); micLabel(); moodLabel(); viewLabel(); setInterval(tick, 100); loop();
 </script>
 </body>
 </html>
