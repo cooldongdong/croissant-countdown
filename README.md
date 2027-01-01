@@ -4,7 +4,7 @@
 
 A dancing pastry that keeps you company. It tells the time, dances to your music, jumps when you clap, runs your pomodoros, and bakes from dough to golden while you count down. One HTML file, no dependencies, works offline. The interface is in Traditional Chinese.
 
-**[打開來看 / Live demo](https://croissant-countdown.pages.dev)**
+**[打開來看 / Live demo](https://croissong.cooldongdong.com)**
 
 ![四種安靜的風格：日系、無印、侘寂、北歐](docs/looks.png)
 
