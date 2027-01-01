@@ -1,4 +1,4 @@
-"""把 src.html 用到的字抓成子集字型，內嵌進 index.html（離線可用）。"""
+"""把 src.html 用到的字抓成子集字型，內嵌進 index.html（離線可用）；聽拍子的模型權重 ear.b64 也一起放進去。"""
 import base64, re, subprocess, urllib.parse
 src = open('src.html', encoding='utf-8').read()
 def get(u):
@@ -11,5 +11,5 @@ def face(name, family, weight, text):
 body = re.sub(r'/\*.*?\*/', '', src[src.index('<body>'):], flags=re.S)
 han = ''.join(sorted(set(re.findall(r'[\u3000-\u9fff\uff00-\uffef]', body)))) + '0123456789 '
 fonts = face('KS Digits', 'Bagel+Fat+One', 400, '0123456789:') + '\n' + face('KS Sans', 'Noto+Sans+TC:wght@900', 900, han)
-open('index.html', 'w', encoding='utf-8').write(src.replace('/*FONTS*/', fonts))
+open('index.html', 'w', encoding='utf-8').write(src.replace('/*FONTS*/', fonts).replace('/*EAR*/', open('ear.b64').read().strip()))
 print('ok', len(fonts))
