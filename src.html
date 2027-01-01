@@ -110,12 +110,12 @@ body.pip #say button{height:32px;font-size:14px;padding:0 13px}
 #dlg{margin:auto;border:0;border-radius:30px;padding:26px 30px 28px;width:min(400px,calc(100vw - 32px));background:var(--ink);color:var(--blue);font-family:inherit;font-weight:inherit}
 #dlg::backdrop{background:color-mix(in srgb,var(--blue) 55%,#0008)}
 #dlg button{font:inherit;font-size:16px;height:44px;padding:0;border:0;border-radius:99px;background:none;color:inherit;cursor:pointer}
-#wheel{display:grid;grid-template-columns:1fr 34px 1fr;justify-items:center;align-items:center}
-#wheel input{width:100%;height:104px;padding:0;border:0;border-radius:22px;text-align:center;background:color-mix(in srgb,var(--blue) 9%,transparent);color:inherit;font:400 76px/1 var(--digits,"KS Digits"),system-ui,sans-serif;caret-color:transparent}
+#wheel{display:grid;grid-template-columns:1fr 20px 1fr 20px 1fr;justify-items:center;align-items:center}
+#wheel input{width:100%;height:88px;padding:0;border:0;border-radius:22px;text-align:center;background:color-mix(in srgb,var(--blue) 9%,transparent);color:inherit;font:400 min(56px,14vw)/1 var(--digits,"KS Digits"),system-ui,sans-serif;caret-color:transparent}
 #wheel input::selection{background:none}
 #wheel input:focus{outline:3px solid var(--blue)}
-#wheel b{font:400 56px/1 var(--digits,"KS Digits"),system-ui,sans-serif;color:var(--accent,inherit)}
-#wheel button{width:100%;position:relative;opacity:.55}
+#wheel b{font:400 36px/1 var(--digits,"KS Digits"),system-ui,sans-serif;color:var(--accent,inherit)}
+#wheel button{width:100%;touch-action:manipulation;position:relative;opacity:.55}
 #wheel button:hover{opacity:1}
 #wheel button::before{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;border:solid currentColor;border-width:3px 0 0 3px;border-radius:2px;transform:translate(-50%,-25%) rotate(45deg)}
 #wheel button.dn::before{transform:translate(-50%,-75%) rotate(225deg)}
@@ -195,9 +195,9 @@ body:not(.awake) #dough{cursor:none}
 <form id="setForm">
 <div id="kinds" class="tabs"><button type="button" data-v="len">倒數多久</button><button type="button" data-v="at">幾點出爐</button></div>
 <div id="wheel">
-<button type="button" data-u="h" data-d="1" aria-label="小時加一"></button><span></span><button type="button" data-u="m" data-d="1" aria-label="分鐘加五"></button>
-<input id="hh" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="小時"><b>:</b><input id="mm" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="分鐘">
-<button type="button" class="dn" data-u="h" data-d="-1" aria-label="小時減一"></button><span></span><button type="button" class="dn" data-u="m" data-d="-1" aria-label="分鐘減五"></button>
+<button type="button" data-u="h" data-d="1" aria-label="小時加一"></button><span></span><button type="button" data-u="m" data-d="1" aria-label="分加一"></button><span></span><button type="button" data-u="s" data-d="1" aria-label="秒加一"></button>
+<input id="hh" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="小時"><b>:</b><input id="mm" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="分"><b>:</b><input id="ss" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="秒">
+<button type="button" class="dn" data-u="h" data-d="-1" aria-label="小時減一"></button><span></span><button type="button" class="dn" data-u="m" data-d="-1" aria-label="分減一"></button><span></span><button type="button" class="dn" data-u="s" data-d="-1" aria-label="秒減一"></button>
 </div>
 <p id="when" role="status"></p>
 <div id="quick"><button type="button"></button><button type="button"></button><button type="button"></button><button type="button"></button></div>
@@ -1562,37 +1562,43 @@ $('pip').hidden = !window.documentPictureInPicture;
 /* ---------- 按鈕、全螢幕、螢幕不休眠 ---------- */
 const toggle = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 const dlg = $('dlg'), two = n => String(n).padStart(2, '0');
-let kind = 'len', HM = [0, 25];                     // kind：len 倒數多久，at 幾點出爐
+let kind = 'len', HM = [0, 25, 0];                     // kind：len 倒數多久，at 幾點出爐
 const clockText = t => { const d = new Date(t); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
+const spanOf = () => HM[0] * 3600 + HM[1] * 60 + HM[2], LEAST = 15;      // 最後 10 秒有演出，太短會來不及
 const endAt = () => {
-  if (kind === 'len') return Date.now() + (HM[0] * 60 + HM[1]) * 60e3;
-  const d = new Date(); d.setHours(HM[0], HM[1], 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return +d;      // 已經過了就當作明天
+  if (kind === 'len') return Date.now() + spanOf() * 1e3;
+  const d = new Date(); d.setHours(...HM, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return +d;      // 已經過了就當作明天
 };
+const spell = n => [[n / 3600 | 0, ' 小時'], [(n / 60 | 0) % 60, ' 分'], [n % 60, ' 秒']].filter(x => x[0]).map(x => x.join('')).join(' ');
 function showSet(typing) {
-  if (!typing) { $('hh').value = two(HM[0]); $('mm').value = two(HM[1]); }
-  const end = endAt(), min = Math.round((end - Date.now()) / 60e3), none = kind === 'len' && !min, tomorrow = new Date(end).getDate() !== new Date().getDate();
-  $('when').textContent = none ? '至少 1 分鐘' : kind === 'len' ? `${tomorrow ? '明天 ' : ''}${clockText(end)} 出爐` : `${tomorrow ? '明天，' : ''}還有 ${min >= 60 ? (min / 60 | 0) + ' 小時 ' : ''}${min % 60 || min < 60 ? min % 60 + ' 分鐘' : ''}`;
-  $('go').disabled = none;
+  if (!typing) ['hh', 'mm', 'ss'].forEach((id, i) => $(id).value = two(HM[i]));
+  const end = endAt(), left = Math.round((end - Date.now()) / 1e3), short = left < LEAST, d = new Date(end), day = d.getDate() !== new Date().getDate() ? '明天 ' : '';
+  $('when').textContent = short ? `至少 ${LEAST} 秒` : kind === 'len' ? `${day}${clockText(end)}${HM[2] ? ':' + two(d.getSeconds()) : ''} 出爐` : `${day}還有 ${spell(left)}`;
+  $('go').disabled = short;
 }
 function setKind(v) {
   kind = v; pick('kinds', v); const half = Math.ceil((Date.now() + 60e3) / 1800e3) * 1800e3;      // 半點與整點，台灣時區剛好對齊
-  const list = v === 'len' ? [[0, 5], [0, 10], [0, 30], [1, 0]] : [0, 1, 2, 3].map(i => { const d = new Date(half + i * 1800e3); return [d.getHours(), d.getMinutes()]; });
-  HM = v === 'len' ? [0, 25] : list[1].slice();
-  [...$('quick').children].forEach((b, i) => { b.textContent = v === 'len' ? ['5 分鐘', '10 分鐘', '30 分鐘', '1 小時'][i] : list[i].map(two).join(':'); b.onclick = () => { HM = list[i].slice(); showSet(); }; });
+  const list = v === 'len' ? [[0, 5, 0], [0, 10, 0], [0, 30, 0], [1, 0, 0]] : [0, 1, 2, 3].map(i => { const d = new Date(half + i * 1800e3); return [d.getHours(), d.getMinutes(), 0]; });
+  HM = v === 'len' ? [0, 25, 0] : list[1].slice();
+  [...$('quick').children].forEach((b, i) => { b.textContent = v === 'len' ? ['5 分鐘', '10 分鐘', '30 分鐘', '1 小時'][i] : list[i].slice(0, 2).map(two).join(':'); b.onclick = () => { HM = list[i].slice(); showSet(); }; });
   showSet();
 }
-function bump(u, d) {                              // 分鐘一次 5 分，對齊到 5 的倍數
-  if (u === 'h') HM[0] = (HM[0] + d + 24) % 24; else HM[1] = ((d > 0 ? Math.floor(HM[1] / 5) + 1 : Math.ceil(HM[1] / 5) - 1) * 5 + 60) % 60;
-  showSet();
-}
+function bump(u, d) { const i = 'hms'.indexOf(u), n = i ? 60 : 24; HM[i] = (HM[i] + d + n) % n; showSet(); }
 let fromPanel = false;                             // 從設定頁點進來的，取消就回到設定頁
-function openSet() { fromPanel = !$('panel').hidden; panel(false); setKind('len'); dlg.showModal(); $('mm').focus(); $('mm').select(); }
+function openSet() { fromPanel = !$('panel').hidden; panel(false); setKind('len'); letGo(); dlg.showModal(); $('mm').focus(); $('mm').select(); }
 $('kinds').onclick = e => { if (e.target.dataset.v) setKind(e.target.dataset.v); };
-$('wheel').onclick = e => { const b = e.target.dataset; if (b.u) bump(b.u, +b.d); };
-[['hh', 23, 'h'], ['mm', 59, 'm']].forEach(([id, max, u], i) => {
+let hold;                                          // 按住箭頭就連續跑，越久越快
+const letGo = () => clearTimeout(hold);
+$('wheel').onpointerdown = e => {
+  const b = e.target.dataset; if (!b.u || e.button) return;
+  let n = 0; const go = () => { bump(b.u, +b.d); hold = setTimeout(go, n++ ? n > 12 ? 45 : 110 : 400); }; letGo(); go();
+};
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, letGo);
+$('wheel').onclick = e => { const b = e.target.dataset; if (b.u && !e.detail) bump(b.u, +b.d); };      // 鍵盤按的
+[['hh', 23, 'h'], ['mm', 59, 'm'], ['ss', 59, 's']].forEach(([id, max, u], i) => {
   const el = $(id); let roll = 0;
   el.onfocus = () => el.select(); el.onblur = () => showSet();
-  el.oninput = () => { el.value = el.value.replace(/\D/g, ''); HM[i] = Math.min(max, +el.value || 0); showSet(true); if (!i && el.value.length === 2) $('mm').focus(); };
+  el.oninput = () => { el.value = el.value.replace(/\D/g, ''); HM[i] = Math.min(max, +el.value || 0); showSet(true); if (i < 2 && el.value.length === 2) $(['mm', 'ss'][i]).focus(); };
   el.onkeydown = e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bump(u, e.key === 'ArrowUp' ? 1 : -1); el.select(); } };
   el.onwheel = e => { e.preventDefault(); roll += e.deltaY; if (Math.abs(roll) > 30) { bump(u, roll < 0 ? 1 : -1); roll = 0; } };
 });
