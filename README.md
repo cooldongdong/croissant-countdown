@@ -14,7 +14,11 @@ A pastry that keeps you company. It tells the time, dances to your music, runs y
 
 ### 陪你看時間
 
-五種甜點：可頌、法國麵包、吐司、甜甜圈、菠蘿麵包。五種風格：活力、日系、無印、侘寂、北歐，可以任意搭配。白天淺色，晚上深色。點它一下，它會回應你。
+十種甜點：可頌、法國麵包、吐司、甜甜圈、菠蘿麵包、肉桂捲、可麗露、馬卡龍、布丁、草莓蛋糕。每一種的製作步驟和掉下來的屑都不一樣。
+
+![十種甜點](docs/desserts.png)
+
+五種風格：活力、日系、無印、侘寂、北歐，可以任意搭配。白天淺色，晚上深色。點它一下，它會回應你。
 
 ![活力風格的時鐘，甜甜圈陪在旁邊](docs/clock.png)
 
@@ -55,7 +59,7 @@ A pastry that keeps you company. It tells the time, dances to your music, runs y
 
 ## 快捷鍵
 
-滑鼠停下來，按鈕會自己收起來。除了靈敏度，下面的功能在畫面上也都找得到。
+滑鼠停下來，按鈕會自己收起來；設定開著 20 秒沒動作，也會自己關。除了靈敏度，下面的功能在畫面上也都找得到。
 
 | 按鍵 | 功能 |
 |---|---|
@@ -89,7 +93,7 @@ A pastry that keeps you company. It tells the time, dances to your music, runs y
 |---|---|
 | `to` | `?to=2027-12-31T22:00` 倒數到這個時間 |
 | `look` | `?look=wabi` 指定風格：`pop`、`japan`、`plain`、`wabi`、`nordic` |
-| `bread` | `?bread=3` 指定甜點，`0` 到 `4` 依序是可頌、法國麵包、吐司、甜甜圈、菠蘿麵包 |
+| `bread` | `?bread=3` 指定甜點，`0` 到 `9`，照上面介紹的順序 |
 | `demo` | `?demo=15` 從最後 15 秒開始看 |
 
 可以用 `&` 接在一起，例如 `?to=2027-12-31T22:00&look=nordic`。
