@@ -129,8 +129,7 @@ body:not(.awake) #dough{cursor:none}
 /* 要改倒數終點就改這裡，或在網址加 ?to=2026-12-31T22:00
    彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、S 設定、O 烤箱聲、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、0 1 2 4 一小節跳幾下、↑↓ 靈敏度、←→ 延後或提早、空白鍵 跟拍（連按 8 下校正）、T 設定時間。倒數聲沒有開關，一定會響 */
 const DEFAULT_TO = '2027-01-01T00:00:00+08:00';
-const BAKE_HOURS = 12;          // 終點前幾小時進爐
-const LAYERS = 27;
+const BAKE_HOURS = 12;          // 終點前幾小時開始發酵
 
 const q = new URLSearchParams(location.search);
 let to = Date.parse(q.get('to') || DEFAULT_TO);
@@ -148,9 +147,15 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- 時鐘 ---------- */
 const HEAT = ['#d81f26', '#d3222f', '#c9243b', '#b92749', '#a52a5c', '#8e2e72', '#75328a', '#5a37a3', '#3f3bbd', '#1b3fd6']; // 1 → 10
-/* 可以烤的東西。每一種都分成 27 份，從左邊開始熟；要加新的，在 shader 的 shape() 加一種造型 */
-const BREADS = [{name: '可頌', unit: '層', zoom: 1}, {name: '法國麵包', unit: '段', zoom: 1}, {name: '吐司', unit: '片', zoom: .84, turn: .62},
-  {name: '甜甜圈', unit: '口', zoom: .78}, {name: '菠蘿麵包', unit: '格', zoom: 1}];
+/* 可以烤的東西。要加新的，在 shader 的 shape() 加一種造型。steps：發酵、膨脹、上色、收尾時寫什麼；out：出爐 */
+const BREADS = [
+  {name: '可頌', zoom: 1, steps: ['麵團發酵中', '奶油融化，層層撐開', '烤上色中', '快出爐了'], out: '外酥內軟'},
+  {name: '法國麵包', zoom: 1, steps: ['麵團發酵中', '割痕裂開中', '烤硬外皮中', '快出爐了'], out: '外脆內軟'},
+  {name: '吐司', zoom: .84, turn: .62, steps: ['麵團發酵中', '在烤模裡長高', '烤上色中', '快出爐了'], out: '切好片了'},
+  {name: '甜甜圈', zoom: .78, steps: ['麵團發酵中', '下鍋膨脹中', '炸上色中', '淋糖霜中'], out: '撒好糖粒了'},
+  {name: '菠蘿麵包', zoom: 1, steps: ['麵團發酵中', '酥皮裂開中', '烤上色中', '快出爐了'], out: '外酥內軟'}
+];
+const stepOf = p => BREADS[bread].steps[p < .3 ? 0 : p < .62 ? 1 : p < .86 ? 2 : 3];
 let bread = (Math.max(0, +(q.get('bread') ?? localStorage.bread) || 0) | 0) % BREADS.length, breadAt = -1e9;
 let shown = '', done = false, doneAt = 0, finalN = 0, beatAt = 0;
 function setClock(text, mode) {
@@ -179,7 +184,7 @@ function tick() {
       setFinal(0);
       document.body.classList.add('done');
       $('line').textContent = isNewYear ? '出爐了，新年快樂！' : '出爐了！';
-      $('layer').textContent = `27 ${BREADS[bread].unit}，全熟`;
+      $('layer').textContent = BREADS[bread].out;
       document.title = '出爐了！';
       if (left > -60e3) burst(innerWidth / 2, innerHeight * .36, 260, 1);
       mix();
@@ -194,9 +199,8 @@ function tick() {
   if (s <= 10) { setClock(String(s), 'final'); setFinal(s); }
   else { setFinal(0); setClock([s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(p).join(':'), ''); }
   document.title = shown + ' 跨松倒數';
-  const n = Math.floor(progress() * LAYERS) + 1;
-  $('line').textContent = `烤完 27 ${BREADS[bread].unit}，${isNewYear ? '就是 2027' : '就收工'}`;
-  $('layer').textContent = left > bakeMs ? '還沒進爐' : `正在烤第 ${Math.min(n, LAYERS)} ${BREADS[bread].unit}`;
+  $('line').textContent = `${BREADS[bread].name}出爐，${isNewYear ? '就是 2027' : '就收工'}`;
+  $('layer').textContent = left > bakeMs ? '麵團休息中' : `${stepOf(progress())} ${Math.floor(progress() * 100)}%`;
 }
 /* 彩排：從 13 秒開始跑到配樂結束，再自動回到真正的倒數；中途再按一次就提早結束 */
 let baseTo = to, phrase = 0, rehearsing = false;
@@ -210,7 +214,7 @@ function endRehearsal() { rehearsing = false; $('demo').textContent = '彩排'; 
 function startCustom(t) {
   const from = Date.now();
   localStorage.custom = JSON.stringify({to: t, from});
-  rebase(t, t - from, true);                       // 按下開始的那一刻進爐，從第 1 層烤起
+  rebase(t, t - from, true);                       // 按下開始的那一刻進爐，從發酵開始
 }
 function newYear() { localStorage.removeItem('custom'); rebase(NEW_YEAR, BAKE_HOURS * 3600e3, false); }
 function rebase(t, span, isCustom) {
@@ -230,15 +234,16 @@ precision highp float;
 in vec2 g; uniform mat3 R; uniform vec2 scale; uniform vec2 shift; uniform float P; uniform int K;
 out vec3 N; out vec3 W; out vec2 G; out float H; out vec3 Q;
 const float PI=3.14159265;
-float bake(float s){ return clamp(P*27.-floor(clamp(s,0.,.99999)*27.),0.,1.); }
+float puff(){ return .74+.10*smoothstep(0.,.3,P)+.16*smoothstep(.3,.62,P); }     // 發酵長大一點，進爐再膨起來
+float open(){ return .3+.7*smoothstep(.3,.62,P); }                              // 割痕、層次、格紋在爐裡撐開
 vec4 baguette(float e,float v,float t,float rise){
   float env=pow(max(1.-pow(abs(t),3.2),0.),.5), c=fract(e*7.+.24*cos(v));
   float slash=smoothstep(0.,.08,c)*(1.-smoothstep(.28,.42,c))*smoothstep(.2,.6,sin(v))*smoothstep(.93,.8,abs(t));
-  float r=.40*env*(1.-.11*slash)*rise;
-  return vec4(t*1.62,sin(v)*r*.92,cos(v)*r,1.-slash);
+  float r=.40*env*(1.-.11*slash*open())*rise;
+  return vec4(t*1.62*(.94+.06*rise),sin(v)*r*.92,cos(v)*r,1.-slash*open());
 }
 vec4 toast(float e,float v,float t,float rise){
-  float c=cos(v), n=sin(v), g=abs(fract(e*27.)-.5)*2.;            // 每一片之間有一道縫
+  float c=cos(v), n=sin(v), g=abs(fract(e*27.)-.5)*2.*smoothstep(.95,.99,P);            // 出爐了才切片，每一片之間有一道縫
   float r=.60/pow(c*c*c*c+n*n*n*n,.25)*smoothstep(0.,.012,min(e,1.-e))*(1.-.05*smoothstep(.45,1.,g))*rise;
   return vec4(t*1.12,n*r*(n>0.?1.02:.8),c*r*(1.+.13*smoothstep(.25,.9,n)),1.-smoothstep(.45,1.,g));
 }
@@ -253,7 +258,7 @@ vec4 pineapple(float e,float v,float rise){
 }
 vec4 shape(vec2 q){
   if(K>0){
-    float e=q.x,v=q.y*2.*PI,t=e*2.-1.,rise=.88+.12*smoothstep(0.,1.,bake(e));
+    float e=q.x,v=q.y*2.*PI,t=e*2.-1.,rise=puff();
     return K==1?baguette(e,v,t,rise):K==2?toast(e,v,t,rise):K==3?donut(e,v,rise):pineapple(e,v,rise);
   }
   float e=q.x, v=q.y*2.*PI, t0=e*2.-1.;
@@ -266,8 +271,7 @@ vec4 shape(vec2 q){
   float f3=fract(f*3.);
   float fine=sin(PI*f3);
   float env=pow(max(1.-pow(abs(x),1.9),0.),.62);
-  float b=bake(e);
-  float r=(.07*sqrt(max(1.-t*t,0.))+.56*env)*(.80+.20*bulge+.030*fine)*(.86+.14*smoothstep(0.,1.,b));
+  float r=(.07*sqrt(max(1.-t*t,0.))+.56*env)*(1.-(.20*(1.-bulge)+.030*(1.-fine))*(.45+.55*open()))*puff();
   float a=x*1.42;
   vec3 c=vec3(1.38*sin(a),0.,1.38*cos(a)-.86);
   vec3 o=vec3(sin(a),0.,cos(a));
@@ -295,31 +299,32 @@ float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 void main(){
   float v=G.y*2.*PI;
   float e=clamp(G.x,0.,.99999);
-  float id=floor(e*27.), b=clamp(P*27.-id,0.,1.);
-  float live=step(.0001,b)*step(b,.9999);
   vec2 np=vec2(e*60.,sin(v)*2.2+cos(v)*1.3);
   if(K>1) np=K==4?vec2(-cos(PI*e),cos(v)*sin(PI*e))*9.:vec2(e*30.,v*3.);
   float n=ns(np*vec2(1.,1.6))*.55+ns(np*vec2(3.4,2.2))*.3+ns(np*vec2(9.,3.))*.15;
   vec3 raw=mix(vec3(.80,.62,.36),vec3(.93,.80,.55),H);
-  float crust=clamp(H*.85+(n-.5)*.75+.10*sin(id*2.4),0.,1.);
+  float top=sin(v), gloss=1., cut=0., sliced=smoothstep(.95,.99,P);
+  float late=.34*(1.-clamp(H*.55+top*.22+(n-.5)*.7+.2,0.,1.));           // 整顆一起上色，凸起來的地方先焦
+  float b=smoothstep(.40+late,.76+late*.6,P);
+  float crust=clamp(H*.85+(n-.5)*.75+.10*sin(floor(e*27.)*2.4),0.,1.);
   vec3 ck=mix(vec3(.98,.74,.33),vec3(.88,.48,.12),smoothstep(.12,.55,crust));
   ck=mix(ck,vec3(.58,.23,.05),smoothstep(.62,1.,crust)*.85);
-  float top=sin(v), gloss=1., cut=0.;
   if(K==0) ck=mix(vec3(.50,.20,.05),ck,smoothstep(.0,.34,H));
   if(K==1) ck=mix(vec3(.99,.84,.55),ck,smoothstep(.25,.85,H));                                   // 割痕露出白肉
   if(K==2){ ck=mix(vec3(.97,.72,.34),vec3(.66,.29,.07),smoothstep(-.1,.9,top+(n-.5)*.5)); ck=mix(vec3(.45,.20,.06),ck,smoothstep(0.,.6,H));
-    cut=1.-smoothstep(.0085,.0095,min(e,1.-e)); float hole=smoothstep(.62,.78,ns(Q.zy*26.)*.6+ns(Q.zy*61.)*.4);
+    cut=(1.-smoothstep(.0085,.0095,min(e,1.-e)))*sliced; float hole=smoothstep(.62,.78,ns(Q.zy*26.)*.6+ns(Q.zy*61.)*.4);
     ck=mix(ck,mix(vec3(1.,.90,.68),vec3(.90,.70,.42),hole),cut); }                               // 切面是白麵包，帶一點氣孔
-  if(K==3){ float a=e*6.28318, edge=.10+.13*sin(a*6.)+.07*sin(a*11.+1.);
+  if(K==3){ float a=e*6.28318, ice=smoothstep(.86,.96,P), edge=.10+.13*sin(a*6.)+.07*sin(a*11.+1.)+1.5*(1.-ice);      // 炸好才淋糖霜，從上面慢慢流下來
     ck=mix(vec3(.93,.60,.24),vec3(.74,.36,.10),n);
     float gl=smoothstep(edge-.03,edge+.03,top); ck=mix(ck,vec3(.98,.42,.60),gl); gloss=1.+gl*.5;   // 草莓糖霜
     vec2 sc=vec2(e*46.,G.y*17.), ce=floor(sc), f=fract(sc)-.5; float h=h2(ce+3.), an=h*17.; f=mat2(cos(an),sin(an),-sin(an),cos(an))*f*vec2(1.,1.15);
-    float bit=step(.45,h)*gl*smoothstep(edge+.1,edge+.2,top)*(1.-smoothstep(.09,.12,abs(f.y)))*(1.-smoothstep(.27,.31,abs(f.x)));
+    float bit=step(.45,h)*gl*step(h,.45+.6*smoothstep(.95,.985,P))*smoothstep(edge+.1,edge+.2,top)*(1.-smoothstep(.09,.12,abs(f.y)))*(1.-smoothstep(.27,.31,abs(f.x)));
     float ch=fract(h*7.3); ck=mix(ck,ch<.33?vec3(1.,.95,.7):ch<.66?vec3(1.,.82,.15):vec3(.25,.45,1.),bit); }
   if(K==4){ vec2 q=vec2(-cos(PI*e),cos(v)*sin(PI*e)); float l=max(abs(fract((q.x+q.y)*1.9)-.5),abs(fract((q.x-q.y)*1.9)-.5))*2.;
-    float gr=smoothstep(.80,.95,l)*smoothstep(.12,.4,top); raw*=1.-.22*gr;                        // 菠蘿皮的格紋
+    float gr=smoothstep(.80,.95,l)*smoothstep(.12,.4,top); gr*=.35+.65*smoothstep(.3,.62,P); raw*=1.-.22*gr;                        // 菠蘿皮的格紋
     ck=mix(vec3(1.,.82,.34),vec3(.93,.58,.15),smoothstep(.3,.8,n)); ck=mix(ck,vec3(.74,.36,.08),gr*.8);
     ck=mix(vec3(.70,.34,.10),ck,smoothstep(-.05,.18,top)); }
+  if(K!=3) ck*=mix(vec3(1.06,1.12,1.18),vec3(1.),smoothstep(.72,.97,P));              // 最後一段再深一點
   vec3 col=mix(raw,ck,smoothstep(0.,1.,b));
   vec3 nn=normalize(N+(vec3(ns(np*4.),ns(np*4.+9.),ns(np*4.+21.))-.5)*(K==3?.05:.22)*b);
   vec3 L=normalize(vec3(-.45,.85,.65)), V=vec3(0.,0.,1.);
@@ -329,7 +334,7 @@ void main(){
   vec3 amb=mix(vec3(.30,.36,.72),vec3(.80,.62,.30),D);
   vec3 c=col*(dif*mix(.66,.92,b)+wrap*.34)+col*amb*.34+col*vec3(.20,.10,.04)*(1.-dif)+vec3(1.,.93,.75)*sp;
   c=mix(c,col*1.02,cut*.75*b); c+=rim*(1.-cut)*mix(vec3(.16,.28,.85),vec3(.9,.65,.2),D)*.35;
-  c+=live*vec3(1.,.36,.05)*(.20+.16*sin(T*2.2));     // 正在烤的那一層在發熱
+  c+=smoothstep(.28,.4,P)*(1.-smoothstep(.96,1.,P))*vec3(1.,.36,.05)*(.07+.035*sin(T*1.4))*(.5+.5*rim+.3*(1.-top));     // 在爐裡，被火光照著
   o=vec4(pow(clamp(c,0.,1.),vec3(.92)),1.);
 }`;
 let U, big, small, ready = false;
@@ -1207,7 +1212,7 @@ function nextBread() {
   bread = (bread + 1) % BREADS.length; localStorage.bread = bread; breadAt = performance.now();
   if (!finalN) burst(innerWidth / 2, innerHeight * .36, 26, .45);
   $('bread').textContent = BREADS[bread].name; clearTimeout(nextBread.t); nextBread.t = setTimeout(() => $('bread').textContent = '換麵包', 1800);
-  if (done) $('layer').textContent = `27 ${BREADS[bread].unit}，全熟`;
+  if (done) $('layer').textContent = BREADS[bread].out;
 }
 
 /* ---------- 按鈕、全螢幕、螢幕不休眠 ---------- */
