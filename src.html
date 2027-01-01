@@ -68,6 +68,7 @@ body.final #note{opacity:0}
 #panel .seg button.guess{box-shadow:inset 0 0 0 2px var(--blue)}
 #panel .seg button[aria-pressed=true]{background:var(--blue);color:var(--ink)}
 #panel .row,#panel .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#panel .gap{margin-bottom:18px}
 #panel .row button{border-radius:99px;box-shadow:inset 0 0 0 2px var(--blue)}
 #panel button:focus-visible{outline:3px solid #e2952f;outline-offset:2px}
 /* 兩頁疊在同一格，換頁時面板高度不變 */
@@ -94,6 +95,11 @@ body.pip #mini{position:fixed;right:10px;bottom:10px;display:flex;gap:6px;opacit
 body.pip:hover #mini,body.pip #mini:focus-within{opacity:1}
 body.pip.final #mini{display:none}
 #mini button{width:34px;height:34px;padding:7px;border:0;border-radius:50%;cursor:pointer;color:var(--page);background:var(--on)}
+/* 正在聽音樂：時間旁邊三條跟著拍子跳的小音柱；收不到聲音就變平變淡 */
+body.pip.ear #clock:not(.final)::after{content:"";width:13px;height:14px;margin-left:8px;--b:linear-gradient(currentColor,currentColor);background:var(--b) 0 100%/3px calc(4px + var(--hit,0)*9px) no-repeat,var(--b) 5px 100%/3px calc(7px + var(--hit,0)*7px) no-repeat,var(--b) 10px 100%/3px calc(3px + var(--hit,0)*8px) no-repeat}
+body.pip.deaf #clock::after{opacity:.35;--hit:0!important;background-size:3px 3px!important}
+body.pip.ear #mini button[data-a=ear]{background:var(--accent,var(--butter));color:var(--blue)}
+body.pip.done.ear #mini button[data-a=ear]{background:var(--accent,var(--ink))}
 #mini svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.pip #say{left:10px;right:10px;top:10px;max-width:none;transform:none;border-radius:16px;padding:10px 12px;font-size:15px;text-align:left;box-shadow:0 4px 18px #0003}
 body.pip #say div{justify-content:flex-start;margin-top:8px}
@@ -195,7 +201,7 @@ body:not(.awake) #dough{cursor:none}
 </form>
 </dialog>
 <div id="say" role="status"><p></p><div><button data-a="yes"></button><button data-a="later"></button></div></div>
-<div id="mini"><button data-a="bread" title="換甜點"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.5M20 13a8 8 0 0 1-14 4.5M18 2.5v4.2h-4.2M6 21.500v-4.200h4.200"/></svg></button><button data-a="pomo" title="番茄鐘"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.600 1.600M9.500 2.500h5"/></svg></button></div>
+<div id="mini"><button data-a="ear" title="聽音樂"><svg viewBox="0 0 24 24"><path d="M9 18V5.500l10-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg></button><button data-a="bread" title="換甜點"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.5M20 13a8 8 0 0 1-14 4.5M18 2.5v4.2h-4.2M6 21.500v-4.200h4.200"/></svg></button><button data-a="pomo" title="番茄鐘"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.600 1.600M9.500 2.500h5"/></svg></button></div>
 <i id="dot" aria-hidden="true"></i>
 <p id="away">甜點在子母畫面裡陪你</p>
 <button id="snd">點一下開啟聲音</button>
@@ -208,26 +214,31 @@ body:not(.awake) #dough{cursor:none}
 <button id="full" title="全螢幕（F）">全螢幕</button>
 </div>
 <section id="panel" aria-label="設定" hidden>
-<div id="tabs" class="tabs"><button data-v="pal">陪伴</button><button data-v="room">外觀</button><button data-v="music">音樂</button></div>
+<div id="tabs" class="tabs"><button data-v="pal">陪伴</button><button data-v="time">時間</button><button data-v="room">外觀</button><button data-v="music">音樂</button></div>
 <div id="panes">
 <div class="pane" id="pal">
 <h2><label for="name">怎麼叫你</label></h2>
 <input id="name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="你的名字">
-<h2>番茄鐘<span id="bakes"></span></h2>
-<div class="seg" id="pomos" title="開始或停止（R）"><button data-v="">關</button><button data-v="25" title="專注 25 分鐘，休息 5 分鐘">25 分鐘</button><button data-v="50" title="專注 50 分鐘，休息 10 分鐘">50 分鐘</button></div>
 <h2>提醒喝水<span id="cups"></span></h2>
 <div class="seg" id="waters"><button data-v="">關</button><button data-v="30">30 分</button><button data-v="60">60 分</button><button data-v="90">90 分</button></div>
 <h2>提醒起身<span id="moves"></span></h2>
 <div class="seg" id="sits"><button data-v="">關</button><button data-v="30">30 分</button><button data-v="60">60 分</button><button data-v="90">90 分</button></div>
+<h2>烤箱聲</h2>
+<div class="seg" id="ovens" title="切換（O）"><button data-v="">關</button><button data-v="1">開</button></div>
+</div>
+<div class="pane" id="time">
+<h2>顯示</h2>
+<div class="seg" id="views" title="切換（K）"><button data-v="clock">時鐘</button><button data-v="count">倒數</button></div>
+<h2>倒數</h2>
+<div class="row gap"><button id="set" title="設定時間（T）">選時間</button><button id="demo" title="彩排最後 10 秒（D）">彩排</button></div>
+<h2>番茄鐘<span id="bakes"></span></h2>
+<div class="seg" id="pomos" title="開始或停止（R）"><button data-v="">關</button><button data-v="25" title="專注 25 分鐘，休息 5 分鐘">25 分鐘</button><button data-v="50" title="專注 50 分鐘，休息 10 分鐘">50 分鐘</button></div>
 </div>
 <div class="pane" id="room">
 <h2>風格</h2>
 <div class="seg swatch" id="looks" title="切換（P）"></div>
 <h2>甜點</h2>
 <div class="seg" id="breads" title="切換（B）"></div>
-<div class="two"><div><h2>顯示</h2><div class="seg" id="views" title="切換（K）"><button data-v="clock">時鐘</button><button data-v="count">倒數</button></div></div>
-<div><h2>烤箱聲</h2><div class="seg" id="ovens" title="切換（O）"><button data-v="">關</button><button data-v="1">開</button></div></div></div>
-<div class="row"><button id="set" title="設定時間（T）">設定倒數</button><button id="demo" title="彩排最後 10 秒（D）">彩排</button></div>
 </div>
 <div class="pane" id="music">
 <h2>聽哪裡的音樂<span id="deaf"></span></h2>
@@ -1201,8 +1212,8 @@ function checkHearing(now) {
   mic.sum = sum;
   const deaf = now - mic.heardAt > 5000;
   if (deaf === mic.deaf) return;
-  mic.deaf = deaf; $('deaf').textContent = deaf ? '沒收到聲音' : '';
-  if (!deaf) $('note').classList.remove('on');
+  mic.deaf = deaf; document.body.classList.toggle('deaf', deaf); $('deaf').textContent = deaf ? '沒收到聲音' : '';
+  if (!deaf) { $('note').classList.remove('on'); if (!asking) $('say').classList.remove('on'); }
   if (deaf) note(mic.kind === 'sys' ? /Mac/.test(navigator.platform) ? '沒收到電腦的聲音：到系統設定允許瀏覽器「錄製系統聲音」，再重開瀏覽器' : '沒收到電腦的聲音，按 C 兩次重新選來源' : '麥克風沒收到聲音', 8000);
 }
 navigator.mediaDevices?.addEventListener('devicechange', () => {           // 接上或拔掉耳機：重新接一次
@@ -1235,9 +1246,11 @@ function closeMic() {
   if (!mic) return;
   mic.stream.getTracks().forEach(t => t.stop()); mic.src.disconnect(); mic.ear.close(); mic = null; micLabel(); moodLabel();
 }
-function note(text, ms = 3000) { $('note').textContent = text; $('note').classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => $('note').classList.remove('on'), ms); }
+function note(text, ms = 3000) {
+  if (stage !== window) say(text, null, ms);       // 人在看小視窗，就讓甜點來說
+  $('note').textContent = text; $('note').classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => $('note').classList.remove('on'), ms); }
 function micLabel() {
-  document.body.classList.toggle('ear', !!mic); $('ear').setAttribute('aria-pressed', !!mic); pick('ears', mic?.kind || ''); leadLabel(); if (!mic) $('deaf').textContent = '';
+  document.body.classList.toggle('ear', !!mic); $('ear').setAttribute('aria-pressed', !!mic); pick('ears', mic?.kind || ''); leadLabel(); if (!mic) { $('deaf').textContent = ''; document.body.classList.remove('deaf'); }
 }
 /* 提早或延後：0 就是預設值，一格 15 毫秒 */
 const LEAD_STEP = .015, leadAt = () => Math.round((lead - LEAD_DEFAULT[mic.kind]) / LEAD_STEP);
@@ -1276,7 +1289,7 @@ function listen(now) {
   if (mic.sense.mood !== before) moodLabel();
   const b = mic.beat; if (power && (!b.locked || (b.beat - b.one) % stride() === 0)) beatHit(now, power);          // 只在要跳的那幾拍落地
   if (b.sure !== mic.sure || (b.sure && Math.abs(b.bpm - mic.bpm) > .6)) { mic.sure = b.sure; mic.bpm = b.bpm; jumpLabel(); }
-  $('dot').style.setProperty('--hit', grooving() ? (hitPow * Math.exp(-(now - hitAt) / 110)).toFixed(3) : 0);
+  for (const id of ['dot', 'clock']) $(id).style.setProperty('--hit', grooving() ? (hitPow * Math.exp(-(now - hitAt) / 110)).toFixed(3) : 0);
 }
 function beatHit(now, power) {
   hitAt = now; hitPow = power; hitSide = -hitSide; beatN++;
@@ -1444,12 +1457,12 @@ function palLabel() {
   for (const k in CARE) { const r = CARE[k]; pick(r.seg, r.every ? String(r.every) : ''); $(r.count).textContent = today[k] ? `今天 ${today[k]} ${r.unit}` : ''; }
 }
 /* 說話：沒有按鈕的自己會消失；有按鈕的會等人回答 */
-function say(text, ask) {
+function say(text, ask, ms = 2600) {
   if (asking && !ask) return;
   asking = ask || null; const box = $('say'), [yes, no] = box.querySelectorAll('button');
   box.querySelector('p').textContent = text; if (ask) { yes.textContent = ask.yes; no.textContent = ask.no; }
   box.classList.toggle('ask', !!ask); box.classList.add('on'); clearTimeout(say.t);
-  if (!ask) say.t = setTimeout(() => { box.classList.remove('on'); }, 2600);
+  if (!ask) say.t = setTimeout(() => { box.classList.remove('on'); }, ms);
   else { chime(); pokeAt = performance.now(); if (document.hidden && stage === window && window.Notification?.permission === 'granted') { const n = new Notification(text, {tag: 'croissant'}); n.onclick = () => { focus(); n.close(); }; } }
 }
 $('say').onclick = e => {
@@ -1576,7 +1589,7 @@ $('ears').onclick = e => { const v = e.target.dataset.v; if (v === undefined || 
 $('moods').onclick = e => { if (e.target.dataset.v !== undefined) setMood(e.target.dataset.v); };
 $('jumps').onclick = e => { if (e.target.dataset.v !== undefined) setJumps(e.target.dataset.v); };
 $('leads').onclick = e => { if (e.target.dataset.tap !== undefined) return tapBeat(e.timeStamp); const v = e.target.dataset.v; if (v !== undefined) setLead(+v && mic ? leadAt() + +v : 0); };
-const setTab = v => { pick('tabs', v); for (const id of ['pal', 'room', 'music']) $(id).classList.toggle('on', id === v); };
+const setTab = v => { pick('tabs', v); for (const id of ['pal', 'time', 'room', 'music']) $(id).classList.toggle('on', id === v); };
 $('tabs').onclick = e => { if (e.target.dataset.v) setTab(e.target.dataset.v); };
 $('breads').onclick = e => { if (e.target.dataset.v) setBread(+e.target.dataset.v); };
 $('looks').onclick = e => { const b = e.target.closest('button'); if (b) chooseLook(b.dataset.v); };
