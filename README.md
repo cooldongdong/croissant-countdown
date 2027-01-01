@@ -1,8 +1,8 @@
-# 可頌倒數 🥐 Croissant Countdown
+# 可歌可頌 🥐 Croissong
 
-一顆陪你過日子的甜點。平常是時鐘，放音樂或拍拍手，它會跟著跳舞；要倒數的時候，從麵團開始發酵、膨脹、烤上色，時間到就出爐。
+一顆會跳舞、陪你過日子的甜點。平常是時鐘，放音樂或拍拍手，它會跟著跳舞；要倒數的時候，從麵團開始發酵、膨脹、烤上色，時間到就出爐。
 
-A pastry that keeps you company. It tells the time, dances to your music, jumps when you clap, runs your pomodoros, and bakes from dough to golden while you count down. One HTML file, no dependencies, works offline. The interface is in Traditional Chinese.
+A dancing pastry that keeps you company. It tells the time, dances to your music, jumps when you clap, runs your pomodoros, and bakes from dough to golden while you count down. One HTML file, no dependencies, works offline. The interface is in Traditional Chinese.
 
 **[打開來看 / Live demo](https://croissant-countdown.pages.dev)**
 
