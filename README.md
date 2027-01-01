@@ -14,9 +14,11 @@ A pastry that keeps you company. It tells the time, dances to your music, runs y
 
 ### 陪你看時間
 
-十五種甜點：可頌、法國麵包、吐司、甜甜圈、菠蘿麵包、肉桂捲、可麗露、馬卡龍、布丁、草莓蛋糕、蛋塔、鬆餅、杯子蛋糕、月餅、閃電泡芙。每一種的製作步驟和掉下來的屑都不一樣。
+二十五種甜點：可頌、法國麵包、吐司、甜甜圈、菠蘿麵包、肉桂捲、可麗露、馬卡龍、布丁、草莓蛋糕、蛋塔、鬆餅、杯子蛋糕、月餅、閃電泡芙、巧克力豆餅乾、格子鬆餅、蘋果派、年輪蛋糕、起司蛋糕、鳳梨酥、鯛魚燒、薑餅人、三色丸子、霜淇淋。每一種的製作步驟和掉下來的屑都不一樣。
 
-![十五種甜點](docs/desserts.png)
+![二十五種甜點](docs/desserts.png)
+
+常用的可以在「設定 → 外觀」釘選，會排到最前面；釘了兩種以上，「換甜點」就只在釘選的裡面輪流。
 
 五種風格：活力、日系、無印、侘寂、北歐，可以任意搭配。白天淺色，晚上深色。點它一下，它會回應你。
 
@@ -72,7 +74,7 @@ A pastry that keeps you company. It tells the time, dances to your music, runs y
 | `B` / `P` | 換甜點 / 換風格 |
 | `O` | 烤箱聲：底噪與和弦，越接近終點越熱鬧 |
 | `D` | 彩排最後 13 秒，再按一次結束 |
-| `H` | 新手導覽 |
+| `H` | 新手導覽；在小視窗裡按，會介紹那三顆按鈕 |
 
 聽音樂的時候：
 
@@ -93,7 +95,7 @@ A pastry that keeps you company. It tells the time, dances to your music, runs y
 |---|---|
 | `to` | `?to=2027-12-31T22:00` 倒數到這個時間 |
 | `look` | `?look=wabi` 指定風格：`pop`、`japan`、`plain`、`wabi`、`nordic` |
-| `bread` | `?bread=3` 指定甜點，`0` 到 `14`，照上面介紹的順序 |
+| `bread` | `?bread=3` 指定甜點，`0` 到 `24`，照上面介紹的順序 |
 | `demo` | `?demo=15` 從最後 15 秒開始看 |
 
 可以用 `&` 接在一起，例如 `?to=2027-12-31T22:00&look=nordic`。

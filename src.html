@@ -86,7 +86,9 @@ body.final #note{opacity:0}
 #panel #breads button{height:auto;aspect-ratio:1.06;position:relative}
 #breads canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #panel #breads button[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 16%,transparent);box-shadow:inset 0 0 0 2.5px var(--blue)}
-#breadName{float:right}
+#panel #pin{float:right;width:76px;height:28px;margin:-4px 0 0;border-radius:99px;font-size:14px;background:color-mix(in srgb,var(--blue) 11%,transparent)}
+#panel #pin[aria-pressed=true]{background:var(--blue);color:var(--ink)}
+#breads button.pinned::after{content:"";position:absolute;right:3px;top:3px;width:12px;height:12px;background:var(--blue);clip-path:polygon(50% 0,64% 34%,100% 38%,73% 62%,81% 98%,50% 79%,19% 98%,27% 62%,0 38%,36% 34%)}
 .live{transition:opacity .2s}
 body:not(.ear) .live{opacity:.4}
 /* 子母畫面：只留甜點和時間 */
@@ -98,6 +100,8 @@ body.pip #clock:not(.final){left:10px;right:auto;bottom:10px;padding:0 9px;heigh
 body.pip #clock:not(.final) span.c{transform:none}
 body.pip #mini{position:fixed;right:10px;bottom:10px;display:flex;gap:6px;opacity:0;transition:opacity .2s}
 body.pip:hover #mini,body.pip #mini:focus-within{opacity:1}
+body.pip #mini.show{opacity:1}
+#mini .here{outline:3px solid var(--accent,var(--butter));outline-offset:3px}
 body.pip.final #mini{display:none}
 #mini button{width:34px;height:34px;padding:7px;border:0;border-radius:50%;cursor:pointer;color:var(--page);background:var(--on)}
 /* 正在聽音樂：時間旁邊三條跟著拍子跳的小音柱；收不到聲音就變平變淡 */
@@ -155,14 +159,14 @@ body.final #say{display:none}
 @media (max-width:900px){#tools{--w:min(84px,21vw);gap:6px}#tools:has(#pip:not([hidden])){--w:min(84px,17vw)}#tools button{font-size:15px}
 #tools,#dot{top:92px}#note,#snd{top:124px}#panel{top:126px;right:50%;transform:translateX(50%)}}
 @media (max-height:670px){#panel{padding:12px 18px}#panel .seg{margin-bottom:7px;padding:3px}#panel h2{margin-bottom:2px;font-size:14px}#panel button{height:30px}}
-@media (max-height:520px){#panel{bottom:8px;overflow-y:auto}}
+@media (max-height:600px){#panel{bottom:8px;overflow-y:auto}}
 /* 新手導覽：聚光燈照著真的按鈕，按鈕照樣能按；卡片固定大小、固定位置 */
 #spot{position:fixed;z-index:1;border-radius:99px;pointer-events:none;opacity:0;box-shadow:0 0 0 200vmax #000a;transition:opacity .3s,left .35s,top .35s,width .35s}
 .done #spot{box-shadow:0 0 0 200vmax #0008}
 #spot.on{opacity:1}
 #tour{position:fixed;z-index:1;left:clamp(12px,3vw,52px);top:calc(clamp(18px,3vw,52px) + clamp(17px,2vw,40px)*1.35 + 20px);width:300px;padding:20px 22px 18px;border-radius:26px;background:var(--ink);color:var(--blue);outline:0}
 .done #tour{background:#fffdf6}
-#tour[hidden],body.final :is(#tour,#spot),body.out :is(#tour,#spot),#panel:not([hidden])~:is(#tour,#spot),body.tour #snd{display:none}
+#tour[hidden],body.final :is(#tour,#spot),#panel:not([hidden])~:is(#tour,#spot),body.tour #snd{display:none}
 #tour h2{font-size:20px;line-height:1.4}
 #tour p{height:78px;margin:6px 0 14px;font-size:16px;line-height:26px;text-wrap:pretty;font-weight:500;font-family:"KS Soft","PingFang TC","Noto Sans TC",sans-serif}
 #tour div{display:flex;align-items:center;gap:6px}
@@ -269,7 +273,7 @@ body:not(.awake) #dough{cursor:none}
 <div class="pane" id="room">
 <h2>風格</h2>
 <div class="seg swatch" id="looks" title="切換（P）"></div>
-<h2>甜點<span id="breadName"></span></h2>
+<h2>甜點：<span id="breadName"></span><button id="pin" aria-pressed="false">釘選</button></h2>
 <div class="seg" id="breads" title="切換（B）"></div>
 </div>
 <div class="pane" id="music">
@@ -351,8 +355,19 @@ const BREADS = [
   {name: '鬆餅', zoom: 1, wide: .74, foot: .95, tilt: -.4, steps: ['煎第一片中', '一片一片疊上去', '煎到金黃中', '放奶油、淋糖漿'], out: '鬆鬆軟軟'},
   {name: '杯子蛋糕', zoom: .9, wide: .58, foot: 1, tilt: -.5, steps: ['麵糊入杯中', '蛋糕鼓起來了', '烤上色中', '擠奶油、放櫻桃'], out: '先吃櫻桃嗎'},
   {name: '月餅', zoom: 1, wide: .72, foot: .95, tilt: -.15, steps: ['壓出花紋中', '進爐定型中', '烤上色中', '回油變亮中'], out: '配杯熱茶'},
-  {name: '閃電泡芙', zoom: 1, wide: 1, foot: .5, turn: .3, steps: ['擠麵糊中', '鼓成泡芙了', '烤上色中', '淋巧克力中'], out: '外酥內軟'}
+  {name: '閃電泡芙', zoom: 1, wide: 1, foot: .5, turn: .3, steps: ['擠麵糊中', '鼓成泡芙了', '烤上色中', '淋巧克力中'], out: '外酥內軟'},
+  {name: '巧克力豆餅乾', zoom: 1, wide: .74, foot: .88, steps: ['麵團攤開中', '邊緣膨起來了', '烤上色中', '巧克力融化中'], out: '剛出爐最好吃'},
+  {name: '格子鬆餅', zoom: 1, wide: .74, foot: .9, steps: ['倒麵糊中', '壓出格子中', '烤到酥脆中', '淋蜂蜜中'], out: '格子裡都是蜜'},
+  {name: '蘋果派', zoom: 1, wide: .76, foot: .95, tilt: -.1, steps: ['填蘋果餡中', '編派皮中', '烤上色中', '內餡冒泡中'], out: '配一球冰淇淋'},
+  {name: '年輪蛋糕', zoom: 1.02, wide: .76, foot: .95, tilt: -.2, steps: ['裹第一層中', '一層一層裹上去', '烤上色中', '刷糖霜中'], out: '數數看有幾圈'},
+  {name: '起司蛋糕', zoom: 1.1, wide: .7, foot: .9, turn: -.75, tilt: -.35, steps: ['壓餅乾底中', '倒起司糊中', '烤上色中', '淋莓果醬中'], out: '濃到化不開'},
+  {name: '鳳梨酥', zoom: 1.08, wide: .66, foot: .9, turn: -.3, tilt: -.35, steps: ['包鳳梨餡中', '壓成方形中', '烤到金黃中', '切開看餡中'], out: '酸酸甜甜'},
+  {name: '鯛魚燒', zoom: .98, wide: .95, foot: .7, tilt: .2, steps: ['倒進魚模中', '印出魚鱗中', '烤上色中', '烤到酥脆中'], out: '先吃頭還是尾'},
+  {name: '薑餅人', zoom: 1.02, wide: .72, foot: .95, tilt: .3, steps: ['壓模中', '邊緣膨起來了', '烤上色中', '畫糖霜中'], out: '小心牠跑掉'},
+  {name: '三色丸子', zoom: .98, wide: 1, foot: .45, turn: .25, end: '完成', steps: ['搓圓中', '串起來了', '染上顏色中', '刷糖漿中'], out: '賞花去'},
+  {name: '霜淇淋', zoom: .95, wide: .45, foot: 1, tilt: -.72, end: '完成', steps: ['捲甜筒中', '擠第一圈中', '一圈一圈往上', '撒糖粒中'], out: '快吃，要融了'}
 ];
+const readyText = () => BREADS[bread].name + (BREADS[bread].end || '出爐');
 const icing = () => L.bits ? L.icing : BREADS[bread].icing || L.icing;
 const stepOf = p => BREADS[bread].steps[p < .3 ? 0 : p < .62 ? 1 : p < .86 ? 2 : 3];
 let bread = (Math.max(0, +(q.get('bread') ?? localStorage.bread) || 0) | 0) % BREADS.length, breadAt = -1e9;
@@ -389,7 +404,7 @@ function rest(left) {
   setClock(pomo ? `${p(wait / 60 | 0)}:${p(wait % 60)}` : `${p(h)}:${p(d.getMinutes())}`, 'big'); document.title = pomo ? `${shown} ${pomo.phase === 'focus' ? '專注' : '休息'}` : shown;
   const busy = left > 0 && custom; $('me').textContent = myName && !busy && pomo?.phase !== 'focus' ? myName + '，' : '';
   $('line').textContent = pomo ? {focus: `專注中，第 ${today.bakes + 1} 顆`, rest: '休息一下', wait: '休息好了嗎'}[pomo.phase]
-    : busy ? `再 ${left > 5400e3 ? Math.round(left / 3600e3) + ' 小時' : Math.ceil(left / 60e3) + ' 分鐘'}${BREADS[bread].name}出爐` : HELLO.find(x => h < x[0])[1];
+    : busy ? `再 ${left > 5400e3 ? Math.round(left / 3600e3) + ' 小時' : Math.ceil(left / 60e3) + ' 分鐘'}${readyText()}` : HELLO.find(x => h < x[0])[1];
   $('layer').textContent = pomo ? pomo.phase === 'focus' ? stepOf(progress()) : `今天烤好 ${today.bakes} 顆` : `${d.getMonth() + 1} 月 ${d.getDate()} 日 星期${'日一二三四五六'[d.getDay()]}`;
 }
 function unrest() { resting = sunny = false; $('me').textContent = ''; shown = ''; document.body.classList.remove('done'); mix(); }
@@ -425,8 +440,8 @@ function tick() {
   const s = Math.ceil(left / 1000), p = n => String(n).padStart(2, '0');
   if (s <= 10) { setClock(String(s), 'final'); setFinal(s); }
   else { setFinal(0); setClock([s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(p).join(':'), ''); }
-  document.title = `${shown} ${isNewYear ? '跨年倒數' : BREADS[bread].name + '出爐'}`;
-  $('line').textContent = `${BREADS[bread].name}出爐，${isNewYear ? '就是 2027' : '就收工'}`;
+  document.title = `${shown} ${isNewYear ? '跨年倒數' : readyText()}`;
+  $('line').textContent = `${readyText()}，${isNewYear ? '就是 2027' : '就收工'}`;
   $('layer').textContent = left > bakeMs ? '麵團休息中' : `${stepOf(progress())} ${Math.floor(progress() * 100)}%`;
 }
 /* 彩排：從 13 秒開始跑到配樂結束，再自動回到真正的倒數；中途再按一次就提早結束 */
@@ -491,6 +506,55 @@ vec2 box(float u,float R0,float R1,float y0,float y1,float c){
   if(u<.5){ float f=(u-.42)/.08*PI*.5; return vec2(R1-c+c*cos(f),y1-c+c*sin(f)); }
   return vec2((R1-c)*(1.-(u-.5)*2.),y1);
 }
+/* 不是圓的那幾種：從中心往某個方向，走多遠會碰到邊 */
+float lobe(float a,float f,float l,float w){                        // 從中心伸出去的一條圓頭手臂
+  float d=abs(mod(a-f+PI,2.*PI)-PI), q=sin(d); if(d>PI*.5) return 0.;
+  return l*q<w?l*cos(d)+sqrt(w*w-l*l*q*q):w/max(q,.001);
+}
+float side(float a,float f,float d){ return pow(max(cos(a-f),0.)/d,16.); }          // 多邊形的一條邊
+float chips(vec2 p){ float d=9.; for(int i=0;i<13;i++){ float k=float(i); d=min(d,length(p-.84*sqrt((k+.5)/13.)*vec2(sin(k*2.4),cos(k*2.4)))); } return d; }
+vec4 snack(float e,float u,float rise){
+  float a=(e-.5)*2.*PI, H=.6, top=smoothstep(.5,.52,u); vec2 dir=vec2(sin(a),cos(a)), b;
+  if(K==15){                                                       // 餅乾：麵團慢慢攤開
+    float f=smoothstep(0.,.3,P); b=box(u,mix(.70,.97,f),mix(.66,.94,f),-.18,mix(.22,.07,f),.11); vec2 q=dir*b.x;
+    b.y+=top*(.05*(1.-b.x*b.x)+.018*sin(q.x*7.+1.)*sin(q.y*6.+2.)); float c=1.-smoothstep(.07,.13,chips(q)); b.y+=top*.07*c; H=.5+.5*c*top; b.x*=1.+.02*sin(a*5.+1.)+.012*sin(a*11.);
+  }else if(K==16){                                                 // 格子鬆餅
+    b=box(u,.98,.97,-.18,.18,.10); vec2 c=abs(fract(dir*b.x*2.7+.5)-.5); float in1=1.-smoothstep(.78,.86,b.x), pit=smoothstep(.17,.32,min(c.x,c.y))*in1*top;
+    c=abs(fract(dir*b.x*2.7)-.5); pit=(1.-smoothstep(.20,.36,max(c.x,c.y)))*in1*top; b.y-=.17*pit*smoothstep(.28,.6,P); H=1.-pit;
+  }else if(K==17){                                                 // 蘋果派：直的、橫的派皮一條條編上去
+    b=box(u,.78,1.,-.36,.14,.08); b.x*=1.+.02*cos(a*34.)*smoothstep(.3,.45,u)*(1.-smoothstep(.55,.66,u)); vec2 q=dir*b.x, c=abs(fract(q*2.3+.5)-.5);
+    float in1=top*(1.-smoothstep(.80,.88,b.x)), sx=(1.-smoothstep(.22,.37,c.x))*smoothstep(.3,.44,P), sz=(1.-smoothstep(.22,.37,c.y))*smoothstep(.45,.6,P), wv=.03*sin(q.x*2.3*PI)*sin(q.y*2.3*PI);
+    float l=max(sx*(.11+wv),sz*(.11-wv)); b.y+=in1*(-.10+l+.10*(1.-b.x*b.x)); H=1.-in1*(1.-smoothstep(.02,.07,l));
+  }else if(K==19){                                                 // 起司蛋糕：先餅乾底，再倒起司糊
+    float R=pow(side(a,PI,.60)+side(a,1.13,.44)+side(a,-1.13,.44),-1./16.), h=.16+.62*smoothstep(.28,.6,P); b=box(u,1.,1.,-.40,-.40+h,.05); b.x*=R;
+  }else if(K==20){                                                 // 鳳梨酥：壓成方形，最後切開一角
+    float k=mix(2.4,14.,smoothstep(.28,.6,P)), h=mix(.46,.34,smoothstep(.28,.6,P)), cut=mix(1.5,.40,smoothstep(.88,.97,P));
+    float R=pow(pow(abs(dir.x)/.74,k)+pow(abs(dir.y)/.74,k),-1./k), C=cut/max(cos(a-.65),.001); if(C<0.||cos(a-.65)<=0.) C=9.; b=box(u,1.,1.,-h,h,.09); H=C<R?0.:1.; b.x*=min(R,C);
+  }else if(K==21){                                                 // 鯛魚燒：頭在右邊
+    float th=atan(dir.y,dir.x), q=PI-abs(th), R=1./sqrt(pow(dir.x/.92,2.)+pow(dir.y/.60,2.)); R=mix(R,1.26-.24*exp(-q*q/.012),smoothstep(.52,.37,q));
+    R+=.10*exp(-pow((th+1.75)/.30,2.))+.07*exp(-pow((th-1.9)/.2,2.))-.07*exp(-th*th/.004); b=box(u,1.,.97,-.24,.24,.19); vec2 d=dir*b.x*R;
+    b.y+=top*(.13*max(0.,1.-dot(d/vec2(1.,.60),d/vec2(1.,.60)))-.05*exp(-pow((length(d-vec2(.16,0.))-.42)/.05,2.))*step(d.x,.62)*step(.2,d.x)*smoothstep(.3,.6,P)); b.x*=R;
+  }else if(K==22){                                                 // 薑餅人：頭、兩手、兩腳
+    float R=max(max(lobe(a,PI,.62,.35),.40),max(max(lobe(a,1.5,.74,.18),lobe(a,-1.5,.74,.18)),max(lobe(a,.44,.84,.21),lobe(a,-.44,.84,.21))));
+    b=box(u,1.,.98,-.13,.12,.10); b.x*=R*(.96+.04*smoothstep(.3,.6,P));
+  }else{                                                           // 霜淇淋：甜筒，再一圈圈往上擠
+    if(u<.4){ float f=u/.4; b=f<.05?vec2(.09*f/.05,-1.18):f<.86?vec2(mix(.09,.44,(f-.05)/.81),mix(-1.18,-.22,(f-.05)/.81)):vec2(.44+.06*sin((f-.86)/.14*PI),mix(-.22,-.06,(f-.86)/.14)); H=0.; }
+    else { float q=(u-.4)/.6, g=.5+.5*cos(q*3.5*2.*PI-a), gr=smoothstep(.28,.84,P); b=vec2(.60*pow(1.-q,.72)*(1.-.15*(1.-g))+.03*g*(1.-q),-.06+(.06+1.02*q)*mix(.03,1.,gr)); b.x*=mix(.74,1.,smoothstep(.28,.5,P)); H=1.; }
+    b*=.82; b.y+=.14;
+  }
+  if(K<19) b.y*=.8+.2*rise;
+  return vec4(dir.x*b.x,b.y,dir.y*b.x,H);
+}
+vec4 ring(float e,float v){                                         // 年輪蛋糕：一層一層往外裹
+  float a=(e-.5)*2.*PI, c=cos(v), n=sin(v), k=pow(pow(abs(c),7.)+pow(abs(n),7.),-1./7.), w=.10+.22*smoothstep(0.,.62,P), r=.36+w+c*k*w;
+  return vec4(sin(a)*r,n*k*.40,cos(a)*r,.7);
+}
+vec4 dango(float e,float v){                                        // 三色丸子：先搓圓，再串起來
+  float x=mix(-1.42,1.36,e), g=.30+.10*smoothstep(0.,.28,P), sk=.035*smoothstep(.3,.5,P)*smoothstep(0.,.01,min(e,1.-e)), r=sk, H=0.;
+  for(int i=0;i<3;i++){ float d=x-(-.44+.72*float(i)), q=g*g-d*d; if(q>r*r){ r=sqrt(q); H=1.; } }
+  return vec4(x,sin(v)*r,cos(v)*r,H);
+}
+bool capped(){ return K>4&&K!=14&&K!=18&&K!=23; }                     // 從底部中心走到頂部中心的那幾種
 vec4 cake(float e,float u,float rise){
   float a=(e-.5)*2.*PI, H=1.; vec2 b;
   if(K==5){                                                        // 肉桂捲：頂面一圈一圈的捲痕
@@ -541,6 +605,9 @@ vec4 eclair(float e,float v,float t,float rise){
 }
 vec4 shape(vec2 q){
   if(K==14) return eclair(q.x,q.y*2.*PI,q.x*2.-1.,puff());
+  if(K==18) return ring(q.x,q.y*2.*PI);
+  if(K==23) return dango(q.x,q.y*2.*PI);
+  if(K>14) return snack(q.x,clamp(q.y,0.,1.),puff());
   if(K>4) return cake(q.x,clamp(q.y,0.,1.),puff());
   if(K>0){
     float e=q.x,v=q.y*2.*PI,t=e*2.-1.,rise=puff();
@@ -565,7 +632,7 @@ vec4 shape(vec2 q){
 }
 void main(){
   vec4 p=shape(g); float h=.0011;
-  vec2 q=vec2(clamp(g.x,.003,.997),K>4&&K<14?clamp(g.y,.008,.992):g.y);
+  vec2 q=vec2(clamp(g.x,.003,.997),capped()?clamp(g.y,.008,.992):g.y);
   vec3 du=shape(q+vec2(h,0.)).xyz-shape(q-vec2(h,0.)).xyz;
   vec3 dv=shape(q+vec2(0.,h*3.)).xyz-shape(q-vec2(0.,h*3.)).xyz;
   N=R*normalize(cross(du,dv)); W=R*p.xyz; G=g; H=p.w; Q=p.xyz;
@@ -585,10 +652,10 @@ void main(){
   float v=G.y*2.*PI;
   float e=clamp(G.x,0.,.99999);
   vec2 np=vec2(e*60.,sin(v)*2.2+cos(v)*1.3);
-  if(K>4&&K<14) np=K==6?vec2(Q.x-Q.y,Q.z+Q.y)*4.:(Q.xz+Q.y*.6)*7.; else if(K>1) np=K==4?vec2(-cos(PI*e),cos(v)*sin(PI*e))*9.:vec2(e*30.,v*3.);
+  bool cp=K>4&&K!=14&&K!=18&&K!=23; if(cp||K==18) np=K==6?vec2(Q.x-Q.y,Q.z+Q.y)*4.:(Q.xz+Q.y*.6)*7.; else if(K>1) np=K==4?vec2(-cos(PI*e),cos(v)*sin(PI*e))*9.:vec2(e*30.,v*3.);
   float n=ns(np*vec2(1.,1.6))*.55+ns(np*vec2(3.4,2.2))*.3+ns(np*vec2(9.,3.))*.15;
   vec3 raw=mix(vec3(.80,.62,.36),vec3(.93,.80,.55),H);
-  float top=K>4&&K<14?smoothstep(-.6,.5,Q.y)*2.-1.:sin(v), gloss=1., cut=0., sliced=smoothstep(.95,.99,P);
+  float top=cp?smoothstep(-.6,.5,Q.y)*2.-1.:sin(v), gloss=1., cut=0., sliced=smoothstep(.95,.99,P);
   float late=.34*(1.-clamp(H*.55+top*.22+(n-.5)*.7+.2,0.,1.));           // 整顆一起上色，凸起來的地方先焦
   float b=smoothstep(.40+late,.76+late*.6,P);
   float crust=clamp(H*.85+(n-.5)*.75+.10*sin(floor(e*27.)*2.4),0.,1.);
@@ -637,16 +704,39 @@ void main(){
   if(K==14){ float ed=.28+.10*sin(e*23.)+.07*sin(e*41.+1.)+1.4*(1.-last), gl=smoothstep(ed-.04,ed+.04,top)*smoothstep(.0,.03,min(e,1.-e));      // 巧克力淋面，再擠幾道白線
     float zz=(1.-smoothstep(.055,.085,abs(fract(e*9.+.55*cos(v))-.5)))*smoothstep(.50,.56,top)*smoothstep(.955,.975,P)*step(.09,min(e,1.-e));
     ck=mix(ck,vec3(.27,.11,.05),gl); ck=mix(ck,vec3(1.,.93,.80),zz); gloss=1.+gl; }
+  float yes=smoothstep(.86,.93,P); vec2 q=Q.xz;
+  if(K==15){ float c=smoothstep(.70,.85,H); raw=mix(raw,vec3(.27,.12,.06),c); ck=mix(ck,vec3(.23,.09,.04),c); gloss=1.+c*(.3+1.6*last); }      // 巧克力豆最後融得發亮
+  if(K==16){ ck=mix(vec3(1.,.79,.40),vec3(.80,.43,.12),clamp(H*.8+n*.35-.05,0.,1.)); float hf=ns(q*2.3+5.)*.6+.62*(1.-length(q)), hy=last*max(smoothstep(.34,.38,hf)*(1.-smoothstep(.45,.8,H)),smoothstep(.56,.60,hf)*step(0.,Q.y));
+    ck=mix(ck,vec3(.80,.36,.03),hy*.9); gloss=1.+1.4*hy; }
+  if(K==17){ float fl=1.-smoothstep(.3,.7,H); raw=mix(raw,vec3(.93,.72,.34),fl); ck=mix(ck,mix(vec3(.82,.38,.07),vec3(.60,.20,.03),n),fl); gloss=1.+fl*(.4+.9*last); }
+  if(K==18){ float rh=length(q), tp=smoothstep(.34,.38,abs(Q.y)), ln=smoothstep(.15,.8,sin(rh*68.)); raw=mix(raw,raw*.80,tp*ln); ck=mix(mix(vec3(.90,.58,.22),vec3(.76,.40,.12),n),mix(vec3(1.,.86,.55),vec3(.74,.42,.15),ln*.85),tp);
+    float gl=last*max(smoothstep(.80+.05*sin(an*7.),.83+.05*sin(an*7.),rh)*step(.3,Q.y),smoothstep(.02,.06,Q.y-.02-.14*sin(an*6.)-.08*sin(an*11.+1.))*step(.9,rh)); ck=mix(ck,vec3(1.,.97,.91),gl*.9); gloss=1.+gl*.5; }
+  if(K==19){ float ba=max(1.-smoothstep(-.27,-.25,Q.y+.02*n),1.-smoothstep(.27,.32,P)), tp=smoothstep(.33,.375,Q.y); raw=mix(vec3(1.,.95,.82),vec3(.70,.47,.25)*(.7+.6*n),ba); ck=mix(vec3(1.,.90,.66),vec3(.58,.33,.14)*(.7+.6*n),ba);
+    ck=mix(ck,mix(vec3(.93,.64,.26),vec3(.66,.32,.09),n),tp); float ed=.16+.15*sin(an*4.+.5)+.09*sin(an*9.)+1.4*(1.-last), sa=smoothstep(ed-.02,ed+.02,Q.y)*(1.-tp*smoothstep(.56,.60,ns(q*3.2+2.))); ck=mix(ck,vec3(.56,.03,.11),sa); gloss=.7+1.5*sa; }
+  if(K==20){ ck=mix(vec3(1.,.74,.34),vec3(.86,.50,.15),clamp(n*.8+.35*smoothstep(.24,.34,abs(Q.y)),0.,1.)); float cf=1.-smoothstep(.02,.2,H), sd=abs(dot(q,vec2(cos(.65),-sin(.65)))), fi=cf*(1.-smoothstep(.20,.215,abs(Q.y)))*(1.-smoothstep(.44,.46,sd));      // 切面看得到鳳梨餡
+    ck=mix(ck,vec3(1.,.86,.55),cf); ck=mix(ck,mix(vec3(.93,.58,.08),vec3(.72,.36,.03),smoothstep(.3,.7,ns(vec2(sd*9.,Q.y*22.)))),fi); gloss=.7+fi*1.2; }
+  if(K==21){ vec2 c=vec2(q.x*6.5,q.y*5.5); c.x+=.5; c.y+=.5*mod(floor(c.x),2.); vec2 f=fract(c)-vec2(0.,.5); float dr=smoothstep(.3,.6,P)*step(0.,Q.y);
+    float bd=smoothstep(-.72,-.66,q.x)*(1.-smoothstep(.36,.40,length(q-vec2(-.20,0.))*.62+.02)), sc=(1.-smoothstep(.05,.10,abs(length(f*vec2(1.,1.1))-.56)))*bd;      // 魚鱗、尾鰭、眼睛、嘴巴
+    float tl=(1.-smoothstep(.10,.22,abs(fract(atan(q.y,-q.x-.35)*5.)-.5)))*(1.-smoothstep(-.84,-.78,q.x)), ey=length(q-vec2(.62,-.17)), ln=max(max(sc,tl),max((1.-smoothstep(.014,.03,abs(ey-.085))),1.-smoothstep(.04,.055,ey)));
+    ln=max(ln,(1.-smoothstep(.014,.03,abs(q.y-.03-.1*(q.x-.9))))*step(.74,q.x)); ln*=dr; raw*=1.-.25*ln; ck=mix(vec3(.93,.58,.20),vec3(.72,.34,.08),clamp(n*.9,0.,1.)); ck=mix(ck,vec3(.38,.15,.04),ln*.85); }
+  if(K==22){ raw=mix(vec3(.80,.56,.33),vec3(.86,.64,.40),n); ck=mix(vec3(.78,.42,.15),vec3(.60,.28,.08),n); float up1=step(.06,Q.y), fc=length(q-vec2(0.,-.66)), w=.02*sin(q.y*40.);
+    float ic=max(1.-smoothstep(.040,.052,length(vec2(abs(q.x)-.12,q.y+.74))),(1.-smoothstep(.016,.028,abs(fc-.17)))*step(-.60,q.y));
+    ic=max(ic,(1.-smoothstep(.018,.030,abs(abs(q.x)-.70+w)))*step(abs(q.y-.05),.3)); float lg=dot(vec2(abs(q.x),q.y),vec2(.426,.905)); ic=max(ic,(1.-smoothstep(.018,.030,abs(lg-.80+.02*sin(q.x*50.))))*step(.3,q.y)); ic*=up1*yes;
+    float bt=(1.-smoothstep(.062,.074,min(length(q-vec2(0.,-.10)),length(q-vec2(0.,.14)))))*up1*smoothstep(.93,.96,P); ck=mix(ck,vec3(1.,.97,.92),ic); ck=mix(ck,mix(vec3(.85,.12,.12),vec3(.20,.55,.28),step(0.,q.y)),bt); gloss=.6+.8*max(ic,bt); }
+  if(K==23){ float st=1.-step(.5,H), co=smoothstep(.62,.82,P); vec3 c=Q.x<-.08?vec3(.58,.74,.36):Q.x<.64?vec3(1.,.96,.88):vec3(.97,.62,.67); raw=ck=mix(mix(vec3(1.,.95,.86),c,co)*(.97+.05*n),vec3(.80,.60,.34),st); gloss=.6+1.8*last*(1.-st); }
+  if(K==24){ vec2 c=vec2(an*6.37,Q.y*9.); float wl=max(abs(fract(c.x*.5+c.y*.5)-.5),abs(fract(c.x*.5-c.y*.5)-.5))*2.; vec3 co=mix(vec3(.93,.64,.30),vec3(.72,.40,.14),smoothstep(.72,.92,wl)); raw=ck=mix(co,vec3(1.,.95,.84),H*smoothstep(.27,.31,P)); gloss=.6;
+    vec2 k=vec2(an*3.5014,Q.y*5.5), ce=floor(k), f=fract(k)-.5; float h=h2(ce+7.), t2=h*17.; f=mat2(cos(t2),sin(t2),-sin(t2),cos(t2))*f; float bit=step(.5,h)*step(h,.5+.5*smoothstep(.87,.98,P))*H*(1.-smoothstep(.07,.10,abs(f.y)))*(1.-smoothstep(.24,.28,abs(f.x))), hh=fract(h*7.3);
+    vec3 dot3=hh<.33?vec3(.93,.25,.40):hh<.66?vec3(.25,.60,.90):vec3(1.,.72,.15); raw=ck=mix(ck,mix(dot3,S2,.35),bit); }
   if(K!=3&&K<7) ck*=mix(vec3(1.06,1.12,1.18),vec3(1.),smoothstep(.72,.97,P));              // 最後一段再深一點
   vec3 col=mix(raw,ck,smoothstep(0.,1.,b));
-  vec3 nn=normalize(N+(vec3(ns(np*4.),ns(np*4.+9.),ns(np*4.+21.))-.5)*(K==3||K>6&&K!=14?.04:K>4?.10:.22)*b);
+  vec3 nn=normalize(N+(vec3(ns(np*4.),ns(np*4.+9.),ns(np*4.+21.))-.5)*(K==15?.16:K==3||K>6&&K!=14?.04:K>4?.10:.22)*b);
   vec3 L=normalize(vec3(-.45,.85,.65)), V=vec3(0.,0.,1.);
   float dif=max(dot(nn,L),0.), wrap=dot(nn,L)*.5+.5;
   float sp=pow(max(dot(nn,normalize(L+V)),0.),38.)*(.12+.42*b)*mix(1.,gloss,b)*GL;
   float rim=pow(1.-max(nn.z,0.),3.);
   vec3 c=col*(dif*mix(.66,.92,b)+wrap*.34)+col*AM*.34+col*vec3(.20,.10,.04)*(1.-dif)+vec3(1.,.93,.75)*sp;
   c=mix(c,col*1.02,cut*.75*b); c+=rim*(1.-cut)*RM*.35;
-  c+=smoothstep(.28,.4,P)*(1.-smoothstep(.96,1.,P))*vec3(1.,.36,.05)*(.07+.035*sin(T*1.4))*(.5+.5*rim+.3*(1.-top));     // 在爐裡，被火光照著
+  if(K<23) c+=smoothstep(.28,.4,P)*(1.-smoothstep(.96,1.,P))*vec3(1.,.36,.05)*(.07+.035*sin(T*1.4))*(.5+.5*rim+.3*(1.-top));     // 在爐裡，被火光照著
   if(SA<1.){ c=mix(vec3(dot(c,vec3(.35,.5,.15))),c,SA); c*=1.06/(1.+.27*c); }          // 安靜的風格：彩度收一點，亮部不要爆掉
   o=vec4(pow(clamp(c,0.,1.),vec3(.92)),1.);
 }`;
@@ -680,7 +770,7 @@ function setup() {
   }
   gl.bindAttribLocation(pr, 0, 'g'); gl.linkProgram(pr); gl.useProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(pr));
-  big = mesh(1080, 96); small = mesh(540, 52);
+  big = mesh(900, 128); small = mesh(540, 52);
   gl.enable(gl.DEPTH_TEST);
   U = {}; for (const n of ['R', 'scale', 'shift', 'P', 'T', 'K', 'SA', 'GL', 'AM', 'RM', 'IC', 'S1', 'S2', 'S3']) U[n] = gl.getUniformLocation(pr, n);
   ready = true;
@@ -755,7 +845,7 @@ function draw(now) {
     const keep = bread, H = Math.ceil(ICON * Math.max(1, 1 / asp)), W = Math.round(H * asp); iconLook = look + day;
     if (W <= w && H <= h) for (bread = 0; bread < BREADS.length; bread++) {
       gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.K, bread); gl.uniform1f(U.P, 1); gl.uniform3fv(U.IC, icing());
-      const B = BREADS[bread], c = $('breads').children[bread].firstChild.getContext('2d');
+      const B = BREADS[bread], c = $('breads').querySelector(`[data-v="${bread}"]`).firstChild.getContext('2d');
       iconZoom = 1 / zoom * B.zoom; one(small, -.25, .98, .63 / Math.max(.72, B.wide) * ICON / H, 0, 0);
       c.clearRect(0, 0, ICON, ICON); c.drawImage(cv, (W - ICON) / 2, h - (H + ICON) / 2, ICON, ICON, 0, 0, ICON, ICON);
     }
@@ -816,7 +906,17 @@ const CRUMBS = [                                   // 照 BREADS 的順序：[�
   [['drop', .6, ['#a8501a', '#c9731f', '#7a3208']], ['cube', .4, ['#fff0a8', '#ffe27a']]],
   [['rod', .6, ['#ff6b9d', '#fff6d6', '#39b8ff', '#ffcf4d']], ['dust', .4, ['#fffaf0', '#ffd3e2']]],
   [['lump', .7, ['#b8691f', '#8f4512', '#d98d36']], ['dust', .3, ['#fff0c0', '#ffd98a']]],
-  [['shard', .6, ['#4a1f0d', '#6a3016', '#2f1208']], ['dust', .4, ['#fff3d6', '#f0c98a']]]
+  [['shard', .6, ['#4a1f0d', '#6a3016', '#2f1208']], ['dust', .4, ['#fff3d6', '#f0c98a']]],
+  [['lump', .6, ['#d9964a', '#b8742a', '#efb566']], ['cube', .4, ['#3a170a', '#4f2211']]],
+  [['cube', .5, ['#e8a548', '#c97a28']], ['drop', .5, ['#e08a14', '#f2aa30']]],
+  [['flake', .6, ['#d98d36', '#f0bd6a', '#b8651d']], ['cube', .4, ['#f2c65a', '#d9781c']]],
+  [['flake', .6, ['#f2cf86', '#c98440']], ['sugar', .4, ['#fffdf5', '#fff0c0']]],
+  [['lump', .55, ['#94582a', '#b87a40']], ['drop', .45, ['#8f0a20', '#b81432']]],
+  [['lump', .6, ['#f2b755', '#d98d2c']], ['cube', .4, ['#f0a01a', '#ffcf4a']]],
+  [['shard', .7, ['#c9731f', '#e0a04a']], ['dust', .3, ['#5a1a14', '#7a2a20']]],
+  [['sugar', .5, ['#fffdf5', '#fff0e0']], ['rod', .5, ['#d92a2a', '#3a9a50', '#b8742a']]],
+  [['dust', .5, ['#f79fab', '#fff6e8', '#9cc060']], ['lump', .5, ['#f9b5bf', '#fffaf0', '#b0cf78']]],
+  [['rod', .6, ['#ef4068', '#40a0e8', '#ffb926']], ['drop', .4, ['#fff6e0', '#fffaf0']]]
 ];
 function burst(x, y, n, power) {
   if (calm) return;
@@ -1610,9 +1710,17 @@ function setBread(i) {
   if (!finalN) burst(stage.innerWidth / 2, stage.innerHeight * .36, 26, .45);
   if (done) $('layer').textContent = BREADS[bread].out;
 }
-const breadLabel = () => { pick('breads', String(bread)); $('breadName').textContent = BREADS[bread].name; };
+const breadLabel = () => { pick('breads', String(bread)); $('breadName').textContent = BREADS[bread].name;
+  const on = pins.includes(bread); $('pin').setAttribute('aria-pressed', on); $('pin').textContent = on ? '已釘選' : '釘選'; for (const b of $('breads').children) b.classList.toggle('pinned', pins.includes(+b.dataset.v)); };
+/* 釘選常用的：下次打開設定會排在最前面；釘了兩種以上，「換甜點」就只在裡面輪流 */
+let pins = []; try { pins = JSON.parse(localStorage.pins).filter(i => BREADS[i]); } catch {}
+function togglePin() {
+  pins = pins.includes(bread) ? pins.filter(i => i !== bread) : [...pins, bread]; localStorage.pins = JSON.stringify(pins); breadLabel();
+  note(pins.length > 1 ? `「換甜點」會在釘選的 ${pins.length} 種裡輪流` : pins.length ? '再釘一種，「換甜點」就只在釘選的裡面輪流' : '沒有釘選，「換甜點」會輪流換全部');
+}
+const sortBreads = () => $('breads').append(...[...$('breads').children].sort((a, b) => { const k = c => { const v = +c.dataset.v, i = pins.indexOf(v); return i < 0 ? 99 + v : i; }; return k(a) - k(b); }));
 function nextBread() {
-  setBread((bread + 1) % BREADS.length);
+  const list = pins.length > 1 ? pins : BREADS.map((_, i) => i); setBread(list[(list.indexOf(bread) + 1) % list.length]);
   $('bread').textContent = BREADS[bread].name; clearTimeout(nextBread.t); nextBread.t = setTimeout(() => $('bread').textContent = '換甜點', 1800);
 }
 $('breads').innerHTML = BREADS.map((b, i) => `<button data-v="${i}" title="${b.name}" aria-label="${b.name}"><canvas width="${ICON}" height="${ICON}"></canvas></button>`).join('');
@@ -1638,7 +1746,7 @@ function say(text, ask, ms = 2600) {
   box.querySelector('p').textContent = text; if (ask) { yes.textContent = ask.yes; no.textContent = ask.no; }
   box.classList.toggle('ask', !!ask); box.classList.add('on'); clearTimeout(say.t);
   if (!ask) say.t = setTimeout(() => { box.classList.remove('on'); }, ms);
-  else { chime(); pokeAt = performance.now(); if (document.hidden && stage === window && window.Notification?.permission === 'granted') { const n = new Notification(text, {tag: 'croissant'}); n.onclick = () => { focus(); n.close(); }; } }
+  else if (!ask.quiet) { chime(); pokeAt = performance.now(); if (document.hidden && stage === window && window.Notification?.permission === 'granted') { const n = new Notification(text, {tag: 'croissant'}); n.onclick = () => { focus(); n.close(); }; } }
 }
 $('say').onclick = e => {
   const a = e.target.dataset.a, q = asking; if (!a || !q) return;
@@ -1656,7 +1764,7 @@ function startPomo(len) {
   }
   palLabel(); tick();
 }
-function dropAsk() { asking = null; $('say').classList.remove('on', 'ask'); }
+function dropAsk() { if (asking?.quiet) miniTour(-1); asking = null; $('say').classList.remove('on', 'ask'); }
 function nextPhase() {
   const len = pomo.len;
   if (pomo.phase === 'focus') {
@@ -1713,9 +1821,10 @@ async function togglePip() {
     for (const c of document.querySelectorAll('style')) w.document.head.append(w.document.importNode(c, true));
     STAGE.forEach(id => w.document.body.append($(id)));
     stage = w; bits = []; drag = null; document.body.classList.add('out'); mirror(); $('pip').setAttribute('aria-pressed', true); panel(false); loop();
+    if (!localStorage.miniToured) setTimeout(() => { if (stage === w && !asking) miniTour(0); }, 900);
     w.addEventListener('keydown', e => onKey(e, true));
     w.addEventListener('pagehide', () => {
-      home.before(...STAGE.map($)); home.remove(); stage = window; bits = []; drag = null;
+      if (asking?.quiet) dropAsk(); home.before(...STAGE.map($)); home.remove(); stage = window; bits = []; drag = null;
       document.body.classList.remove('out'); $('pip').setAttribute('aria-pressed', false); loop();
     }, {once: true});
   } catch (e) { note('子母畫面打不開，換成 Chrome 或 Edge 試試'); }
@@ -1772,7 +1881,7 @@ $('setForm').onsubmit = e => { e.preventDefault(); showSet(); if ($('go').disabl
 const backOut = () => { dlg.close(); if (fromPanel) panel(true); };
 $('cancel').onclick = backOut;
 dlg.addEventListener('cancel', e => { e.preventDefault(); backOut(); });      // 按 Esc 也一樣
-function panel(open = $('panel').hidden) { $('panel').hidden = !open; $('more').setAttribute('aria-expanded', open); wake(); }
+function panel(open = $('panel').hidden) { if (open && $('panel').hidden) sortBreads(); $('panel').hidden = !open; $('more').setAttribute('aria-expanded', open); wake(); }
 $('ears').onclick = e => { const v = e.target.dataset.v; if (v === undefined || v === (mic?.kind || '')) return; v ? flipEar(v) : closeMic(); };
 $('moods').onclick = e => { if (e.target.dataset.v !== undefined) setMood(e.target.dataset.v); };
 $('jumps').onclick = e => { if (e.target.dataset.v !== undefined) setJumps(e.target.dataset.v); };
@@ -1787,7 +1896,7 @@ cv.addEventListener('pointerdown', () => { if (!$('panel').hidden) panel(false);
 /* 新手導覽：第一次打開才出現，之後從設定右上角的問號叫出來。[照著哪顆按鈕, 標題, 內容] */
 const canSys = !!(navigator.mediaDevices?.getDisplayMedia && window.CaptureController);      // 只有電腦版 Chrome、Edge 分得到電腦的聲音
 const TOUR = [
-  ['', () => `嗨，我是${BREADS[bread].name}`, '平常陪你看時間，要倒數時，就一步一步烤到出爐。點我看看。'],
+  ['', () => `嗨，我是${BREADS[bread].name}`, () => stage === window ? '平常陪你看時間，要倒數時，就一步一步烤到出爐。點我看看。' : '平常陪你看時間，要倒數時，就一步一步烤到出爐。我現在在小視窗裡。'],
   ['ear', '我會跟著音樂跳', canSys ? '放首歌，按這裡，再選正在播歌的分頁，記得勾「分享音訊」。聲音不會上傳。' : '放首歌，按這裡，我會用麥克風聽，跟著拍子跳。聲音不會上傳。'],
   ['more', '其他都在設定裡', '倒數、番茄鐘、喝水提醒都在這。想安靜一點，可以到「外觀」換風格。'],
   ['pip', '帶著我去工作', '按這裡，我會縮成小視窗浮在最上層，切到別的程式也看得到。'],
@@ -1796,7 +1905,7 @@ const TOUR = [
 function showTour(n) {
   const s = TOUR[n]; tourAt = s ? n : -1; document.body.classList.toggle('tour', !!s); $('tour').hidden = !s; $('spot').classList.toggle('on', !!s?.[0]);
   if (!s) { localStorage.toured = '1'; return wake(); }
-  $('tourT').textContent = typeof s[1] === 'string' ? s[1] : s[1](); $('tourP').textContent = s[2]; $('skip').style.visibility = TOUR[n + 1] ? '' : 'hidden'; $('next').textContent = TOUR[n + 1] ? '下一步' : '開始用';
+  $('tourT').textContent = typeof s[1] === 'string' ? s[1] : s[1](); $('tourP').textContent = typeof s[2] === 'string' ? s[2] : s[2](); $('skip').style.visibility = TOUR[n + 1] ? '' : 'hidden'; $('next').textContent = TOUR[n + 1] ? '下一步' : '開始用';
   $('tour').querySelectorAll('i').forEach((d, i) => { d.hidden = i >= TOUR.length; d.classList.toggle('on', i === n); });
   aim(); wake();
 }
@@ -1806,14 +1915,22 @@ function aim() {                                   // 聚光燈對準按鈕；�
   Object.assign($('spot').style, {left: r.left - p + 'px', top: r.top - p + 'px', width: r.width + p * 2 + 'px', height: r.height + p * 2 + 'px'});
 }
 addEventListener('resize', aim);
+/* 小視窗自己的導覽：第一次打開時，甜點一顆一顆介紹右下角的按鈕 */
+const MINI = [['ear', '按這顆，我就跟著音樂跳'], ['bread', '想換口味按這顆'], ['pomo', '要專心的時候，按這顆開始番茄鐘']];
+function miniTour(n) {
+  const s = MINI[n]; for (const b of $('mini').children) b.classList.toggle('here', !!s && b.dataset.a === s[0]); $('mini').classList.toggle('show', !!s);
+  if (!s) { localStorage.miniToured = '1'; return; }
+  say(s[1], {yes: MINI[n + 1] ? '下一步' : '知道了', no: '跳過', quiet: true, onYes: () => miniTour(n + 1), onNo: () => miniTour(-1)});
+}
 const startTour = () => { panel(false); showTour(0); $('next').focus({preventScroll: true}); };
 $('next').onclick = () => showTour(tourAt + 1);
 $('skip').onclick = () => showTour(-1);
-const act = {help: startTour, more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' || !canSys ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: openSet, full: toggle, pip: togglePip, pomo: () => startPomo(pomo ? 0 : +localStorage.pomo || 25), snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
+const act = {pin: togglePin, help: startTour, more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' || !canSys ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: openSet, full: toggle, pip: togglePip, pomo: () => startPomo(pomo ? 0 : +localStorage.pomo || 25), snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
 for (const id in act) if ($(id)) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
 function onKey(e, small) {                         // small：在子母畫面裡按的，只留用得到的幾個
   if (dlg.open || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view', p: 'look', w: 'pip', r: 'pomo', h: 'help'}[e.key.toLowerCase()];
+  if (small && id === 'help') return miniTour(0);
   if (small && id && !'bgpwr'.includes(e.key.toLowerCase())) return;
   if (e.key === ' ' && (mic || e.target === document.body)) { e.preventDefault(); tapBeat(small ? performance.now() : e.timeStamp); }
   if (mic && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); setLead(leadAt() + (e.key === 'ArrowRight' ? 1 : -1)); }
