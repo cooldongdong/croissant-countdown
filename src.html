@@ -152,6 +152,27 @@ body.final #say{display:none}
 #tools,#dot{top:92px}#note,#snd{top:124px}#panel{top:126px;right:50%;transform:translateX(50%)}}
 @media (max-height:670px){#panel{padding:12px 18px}#panel .seg{margin-bottom:7px;padding:3px}#panel h2{margin-bottom:2px;font-size:14px}#panel button{height:30px}}
 @media (max-height:520px){#panel{bottom:8px;overflow-y:auto}}
+/* 新手導覽：聚光燈照著真的按鈕，按鈕照樣能按；卡片固定大小、固定位置 */
+#spot{position:fixed;z-index:1;border-radius:99px;pointer-events:none;opacity:0;box-shadow:0 0 0 200vmax #000a;transition:opacity .3s,left .35s,top .35s,width .35s}
+.done #spot{box-shadow:0 0 0 200vmax #0008}
+#spot.on{opacity:1}
+#tour{position:fixed;z-index:1;left:clamp(12px,3vw,52px);top:calc(clamp(18px,3vw,52px) + clamp(17px,2vw,40px)*1.35 + 20px);width:300px;padding:20px 22px 18px;border-radius:26px;background:var(--ink);color:var(--blue);outline:0}
+.done #tour{background:#fffdf6}
+#tour[hidden],body.final :is(#tour,#spot),body.out :is(#tour,#spot),#panel:not([hidden])~:is(#tour,#spot),body.tour #snd{display:none}
+#tour h2{font-size:20px;line-height:1.4}
+#tour p{height:78px;margin:6px 0 14px;font-size:16px;line-height:26px;text-wrap:pretty;font-weight:500;font-family:"KS Soft","PingFang TC","Noto Sans TC",sans-serif}
+#tour div{display:flex;align-items:center;gap:6px}
+#tour i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.25}
+#tour i.on{opacity:1}
+#tour i[hidden]{display:none}
+#tour button{height:42px;border:0;border-radius:99px;font:inherit;font-size:16px;cursor:pointer;color:inherit;background:none}
+#tour #skip{width:60px;margin-left:auto}
+#tour #next{width:96px;background:var(--blue);color:var(--ink)}
+#tour button:focus-visible,#help:focus-visible{outline:3px solid #e2952f;outline-offset:2px}
+#panel #help{position:absolute;right:18px;top:18px;width:36px;height:36px;border-radius:50%;font-size:17px;background:color-mix(in srgb,var(--blue) 11%,transparent)}
+@media (max-width:900px),(max-aspect-ratio:1/1){#tour{left:50%;top:auto;bottom:20px;translate:-50% 0;width:min(340px,calc(100vw - 24px))}}
+@media (max-height:520px){#tour p{height:52px;font-size:14px;line-height:17px;margin-bottom:6px}#tour{padding:12px 18px}}
+@media (prefers-reduced-motion:reduce){#spot{transition:none}}
 /* 風格：除了活力，其他四種都安靜一點。--blue 是深色，--butter 是淺色底，--ink 是深底上的字 */
 [data-look=japan]{--blue:#46606b;--butter:#e4ece7;--ink:#f6f2e8;--accent:#e3a195;--digits:"KS Maru";--dw:.64em}
 [data-look=plain]{--blue:#57504a;--butter:#f2eee5;--ink:#f0eadf;--accent:#a5484a;--digits:"KS Plain";--dw:.66em}
@@ -219,6 +240,7 @@ body:not(.awake) #dough{cursor:none}
 </div>
 <section id="panel" aria-label="設定" hidden>
 <div id="tabs" class="tabs"><button data-v="pal">陪伴</button><button data-v="time">時間</button><button data-v="room">外觀</button><button data-v="music">音樂</button></div>
+<button id="help" title="新手導覽（H）" aria-label="新手導覽">?</button>
 <div id="panes">
 <div class="pane" id="pal">
 <h2><label for="name">怎麼叫你</label></h2>
@@ -257,6 +279,11 @@ body:not(.awake) #dough{cursor:none}
 <div class="seg live" id="leads"><button data-v="-1" title="←">延後</button><button data-v="0">歸零</button><button data-v="1" title="→">提早</button><button data-tap title="跟著拍子連按 8 下（空白鍵）">跟拍</button></div>
 </div>
 </div>
+</section>
+<i id="spot" aria-hidden="true"></i>
+<section id="tour" role="dialog" aria-labelledby="tourT" aria-describedby="tourP" hidden>
+<h2 id="tourT"></h2><p id="tourP"></p>
+<div><i></i><i></i><i></i><i></i><i></i><button id="skip">跳過</button><button id="next"></button></div>
 </section>
 <script>
 /* 要改倒數終點就改這裡，或在網址加 ?to=2026-12-31T22:00
@@ -1441,7 +1468,7 @@ function groove(now) {
 }
 function setBread(i) {
   if (i === bread) return;
-  bread = i; localStorage.bread = bread; breadAt = performance.now(); breadLabel();
+  bread = i; localStorage.bread = bread; breadAt = performance.now(); breadLabel(); if (!tourAt) showTour(0);
   if (!finalN) burst(stage.innerWidth / 2, stage.innerHeight * .36, 26, .45);
   if (done) $('layer').textContent = BREADS[bread].out;
 }
@@ -1504,7 +1531,7 @@ function care() {
   if (today.d !== new Date().toDateString()) palLabel();
   if (slept) { for (const k in CARE) later(CARE[k], CARE[k].every); if (pomo?.phase === 'focus' && now > pomo.end) startPomo(0); }         // 電腦睡過了，代表人也離開過
   if (pomo && pomo.phase !== 'wait' && now >= pomo.end) return nextPhase();
-  if (asking || finalN || done || pomo?.phase === 'focus') return;
+  if (asking || finalN || done || tourAt >= 0 || pomo?.phase === 'focus') return;
   for (const k in CARE) {
     const r = CARE[k]; if (!r.every || now < r.due) continue;
     return say(you(any(r.say)), {yes: r.yes, no: '等一下', onYes: () => { today[k]++; later(r, r.every); saveToday(); cheer(any(r.thanks)); }, onNo: () => later(r, 10)});
@@ -1536,7 +1563,7 @@ $('mini').onclick = e => { const b = e.target.closest('button'); if (b) act[b.da
 const STAGE = ['disc', 'shade', 'dough', 'clock', 'flakes', 'say', 'mini'];
 const mirror = () => { const b = stage.document.body, d = document.body; b.className = d.className.replace(/\bout\b/, '') + ' pip'; b.dataset.look = d.dataset.look; b.style.backgroundColor = d.style.backgroundColor; };
 new MutationObserver(() => { if (stage !== window) mirror(); }).observe(document.body, {attributes: true});
-let pipBusy = false;
+let pipBusy = false, tourAt = -1;                 // tourAt：導覽走到第幾步，-1 是沒在導覽
 async function togglePip() {
   if (stage !== window) return stage.close();
   if (!window.documentPictureInPicture) return note('這個瀏覽器不支援子母畫面，請用電腦版 Chrome 或 Edge');
@@ -1619,11 +1646,36 @@ $('looks').onclick = e => { const b = e.target.closest('button'); if (b) chooseL
 $('views').onclick = e => { if (e.target.dataset.v) setView(e.target.dataset.v); };
 $('ovens').onclick = e => { const v = e.target.dataset.v; if (v !== undefined && !!v !== ovenOn) { flipOven(); labels(); } };
 cv.addEventListener('pointerdown', () => { if (!$('panel').hidden) panel(false); });
-const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: openSet, full: toggle, pip: togglePip, pomo: () => startPomo(pomo ? 0 : +localStorage.pomo || 25), snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
+/* 新手導覽：第一次打開才出現，之後從設定右上角的問號叫出來。[照著哪顆按鈕, 標題, 內容] */
+const canSys = !!(navigator.mediaDevices?.getDisplayMedia && window.CaptureController);      // 只有電腦版 Chrome、Edge 分得到電腦的聲音
+const TOUR = [
+  ['', () => `嗨，我是${BREADS[bread].name}`, '平常陪你看時間，要倒數時，就從麵團慢慢烤到出爐。點我看看。'],
+  ['ear', '我會跟著音樂跳', canSys ? '放首歌，按這裡，再選正在播歌的分頁，記得勾「分享音訊」。聲音不會上傳。' : '放首歌，按這裡，我會用麥克風聽，跟著拍子跳。聲音不會上傳。'],
+  ['more', '其他都在設定裡', '倒數、番茄鐘、喝水提醒都在這。想安靜一點，可以到「外觀」換風格。'],
+  ['pip', '帶著我去工作', '按這裡，我會縮成小視窗浮在最上層，切到別的程式也看得到。'],
+  ['tools', '按鈕會自己收起來', '幾秒沒動作就會藏起來，只留下我和時間。動一下滑鼠或點一下畫面，就會回來。']
+].filter(s => !s[0] || !$(s[0]).hidden);
+function showTour(n) {
+  const s = TOUR[n]; tourAt = s ? n : -1; document.body.classList.toggle('tour', !!s); $('tour').hidden = !s; $('spot').classList.toggle('on', !!s?.[0]);
+  if (!s) { localStorage.toured = '1'; return wake(); }
+  $('tourT').textContent = typeof s[1] === 'string' ? s[1] : s[1](); $('tourP').textContent = s[2]; $('skip').style.visibility = TOUR[n + 1] ? '' : 'hidden'; $('next').textContent = TOUR[n + 1] ? '下一步' : '開始用';
+  $('tour').querySelectorAll('i').forEach((d, i) => { d.hidden = i >= TOUR.length; d.classList.toggle('on', i === n); });
+  aim(); wake();
+}
+function aim() {                                   // 聚光燈對準按鈕；第一步還沒亮，先停在下一顆的位置
+  if (tourAt < 0) return;
+  const r = $(TOUR[tourAt][0] || TOUR[1][0]).getBoundingClientRect(), p = 6;
+  Object.assign($('spot').style, {left: r.left - p + 'px', top: r.top - p + 'px', width: r.width + p * 2 + 'px', height: r.height + p * 2 + 'px'});
+}
+addEventListener('resize', aim);
+const startTour = () => { panel(false); showTour(0); $('next').focus({preventScroll: true}); };
+$('next').onclick = () => showTour(tourAt + 1);
+$('skip').onclick = () => showTour(-1);
+const act = {help: startTour, more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' || !canSys ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: openSet, full: toggle, pip: togglePip, pomo: () => startPomo(pomo ? 0 : +localStorage.pomo || 25), snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
 for (const id in act) if ($(id)) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
 function onKey(e, small) {                         // small：在子母畫面裡按的，只留用得到的幾個
   if (dlg.open || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view', p: 'look', w: 'pip', r: 'pomo'}[e.key.toLowerCase()];
+  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view', p: 'look', w: 'pip', r: 'pomo', h: 'help'}[e.key.toLowerCase()];
   if (small && id && !'bgpwr'.includes(e.key.toLowerCase())) return;
   if (e.key === ' ' && (mic || e.target === document.body)) { e.preventDefault(); tapBeat(small ? performance.now() : e.timeStamp); }
   if (mic && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); setLead(leadAt() + (e.key === 'ArrowRight' ? 1 : -1)); }
@@ -1631,19 +1683,20 @@ function onKey(e, small) {                         // small：在子母畫面裡
   if ('0124'.includes(e.key)) { setJumps(e.key); note(jumpLock ? `一小節跳 ${jumpLock} 下` : '一小節跳幾下：自動'); }
   if (id) { e.preventDefault(); act[id](); }
   if (e.key === 'Tab') wake();
-  if (e.key === 'Escape' && !$('panel').hidden) panel(false);
+  if (e.key === 'Escape') $('panel').hidden ? tourAt >= 0 && showTour(-1) : panel(false);
   if (e.key !== 'Escape' && e.key !== 'Tab') unlock();
 }
 addEventListener('keydown', e => onKey(e));
 addEventListener('pointerup', unlock);           // 點畫面任何地方都算開聲音
 document.addEventListener('fullscreenchange', () => { unlock(); $('full').textContent = document.fullscreenElement ? '離開' : '全螢幕'; });
 let hide;
-const wake = () => { document.body.classList.add('awake'); clearTimeout(hide); hide = setTimeout(() => $('panel').hidden ? document.body.classList.remove('awake') : wake(), 2500); };
+const wake = () => { document.body.classList.add('awake'); clearTimeout(hide); hide = setTimeout(() => $('panel').hidden && tourAt < 0 ? document.body.classList.remove('awake') : wake(), 2500); };
 addEventListener('pointermove', wake); addEventListener('pointerdown', wake); wake();
 const stayOn = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {}); };
 document.addEventListener('visibilitychange', stayOn); addEventListener('pointerdown', stayOn); stayOn();
 
 setLook(look); setTab('pal'); breadLabel(); palLabel(); labels(); micLabel(); moodLabel(); viewLabel(); setInterval(tick, 100); loop();
+if (!localStorage.toured && !q.has('to') && !q.has('demo') && !custom) showTour(0);      // 別人分享來的倒數不打斷
 </script>
 </body>
 </html>
