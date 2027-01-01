@@ -57,8 +57,6 @@ body.done #note,body.done #snd{background:var(--blue);color:var(--butter)}
 body.final #note{opacity:0}
 #snd{cursor:pointer}
 #snd:not(.locked){display:none}
-#snd.urgent{top:0;font-size:clamp(24px,4vw,72px);line-height:1.35;padding:.5em 1em;background:#ffd84a;color:var(--blue);z-index:2;animation:nudge 1s ease-in-out infinite alternate}
-@keyframes nudge{to{transform:translateX(-50%) scale(1.06)}}
 /* 設定面板：靠右，留出麵包，邊調邊看得到效果 */
 #panel{position:fixed;right:clamp(12px,3vw,52px);top:calc(clamp(18px,3vw,52px) + clamp(17px,2vw,40px)*1.35 + 20px);width:348px;max-width:calc(100vw - 24px);padding:22px;border-radius:26px;background:var(--ink);color:var(--blue);z-index:1}
 #panel[hidden],body.final #panel{display:none}
@@ -111,8 +109,10 @@ body.pip #say button{height:32px;font-size:14px;padding:0 13px}
 #dlg::backdrop{background:color-mix(in srgb,var(--blue) 55%,#0008)}
 #dlg button{font:inherit;font-size:16px;height:44px;padding:0;border:0;border-radius:99px;background:none;color:inherit;cursor:pointer}
 #wheel{display:grid;grid-template-columns:1fr 20px 1fr 20px 1fr;justify-items:center;align-items:center}
-#wheel input{width:100%;height:88px;padding:0;border:0;border-radius:22px;text-align:center;background:color-mix(in srgb,var(--blue) 9%,transparent);color:inherit;font:400 min(56px,14vw)/1 var(--digits,"KS Digits"),system-ui,sans-serif;caret-color:transparent}
-#wheel input::selection{background:none}
+#wheel label{position:relative;width:100%;cursor:text}
+#wheel i{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-style:normal;font-size:14px;line-height:18px;opacity:.7;pointer-events:none}
+#wheel input{display:block;box-sizing:border-box;width:100%;height:100px;padding:0 0 22px;cursor:text;border:2px solid color-mix(in srgb,var(--blue) 38%,transparent);border-radius:22px;text-align:center;background:color-mix(in srgb,#fff 55%,transparent);color:inherit;font:400 min(56px,14vw)/1 var(--digits,"KS Digits"),system-ui,sans-serif;caret-color:var(--blue)}
+#wheel label:hover input{border-color:var(--blue)}
 #wheel input:focus{outline:3px solid var(--blue)}
 #wheel b{font:400 36px/1 var(--digits,"KS Digits"),system-ui,sans-serif;color:var(--accent,inherit)}
 #wheel button{width:100%;touch-action:manipulation;position:relative;opacity:.55}
@@ -149,7 +149,7 @@ body.final #say{display:none}
 @media (max-width:900px),(max-aspect-ratio:1/1){#say{left:50%;top:132px;transform:translateX(-50%);border-radius:22px;text-align:center}#say div{justify-content:center}}
 #mini{display:none}
 @media (max-width:900px){#tools{--w:min(84px,21vw);gap:6px}#tools:has(#pip:not([hidden])){--w:min(84px,17vw)}#tools button{font-size:15px}
-#tools,#dot{top:92px}#note,#snd:not(.urgent){top:124px}#panel{top:126px;right:50%;transform:translateX(50%)}}
+#tools,#dot{top:92px}#note,#snd{top:124px}#panel{top:126px;right:50%;transform:translateX(50%)}}
 @media (max-height:670px){#panel{padding:12px 18px}#panel .seg{margin-bottom:7px;padding:3px}#panel h2{margin-bottom:2px;font-size:14px}#panel button{height:30px}}
 @media (max-height:520px){#panel{bottom:8px;overflow-y:auto}}
 /* 風格：除了活力，其他四種都安靜一點。--blue 是深色，--butter 是淺色底，--ink 是深底上的字 */
@@ -196,7 +196,7 @@ body:not(.awake) #dough{cursor:none}
 <div id="kinds" class="tabs"><button type="button" data-v="len">倒數多久</button><button type="button" data-v="at">幾點出爐</button></div>
 <div id="wheel">
 <button type="button" data-u="h" data-d="1" aria-label="小時加一"></button><span></span><button type="button" data-u="m" data-d="1" aria-label="分加一"></button><span></span><button type="button" data-u="s" data-d="1" aria-label="秒加一"></button>
-<input id="hh" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="小時"><b>:</b><input id="mm" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="分"><b>:</b><input id="ss" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="秒">
+<label><input id="hh" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="小時"><i aria-hidden="true">時</i></label><b>:</b><label><input id="mm" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="分"><i aria-hidden="true">分</i></label><b>:</b><label><input id="ss" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="秒"><i aria-hidden="true">秒</i></label>
 <button type="button" class="dn" data-u="h" data-d="-1" aria-label="小時減一"></button><span></span><button type="button" class="dn" data-u="m" data-d="-1" aria-label="分減一"></button><span></span><button type="button" class="dn" data-u="s" data-d="-1" aria-label="秒減一"></button>
 </div>
 <p id="when" role="status"></p>
@@ -912,7 +912,6 @@ const pick = (id, v) => { for (const b of $(id).children) b.setAttribute('aria-p
 function labels() {
   const locked = ac?.state !== 'running' && to - Date.now() > -(TRACK - LEAD) * 1000;   // 配樂播完就不用再提醒
   $('snd').classList.toggle('locked', locked);
-  $('snd').classList.toggle('urgent', locked && to - Date.now() < 10 * 60e3);   // 最後 10 分鐘還沒開聲音，就放大提醒
   pick('ovens', ovenOn ? '1' : '');
 }
 setInterval(labels, 1000);
@@ -1585,7 +1584,7 @@ function setKind(v) {
 }
 function bump(u, d) { const i = 'hms'.indexOf(u), n = i ? 60 : 24; HM[i] = (HM[i] + d + n) % n; showSet(); }
 let fromPanel = false;                             // 從設定頁點進來的，取消就回到設定頁
-function openSet() { fromPanel = !$('panel').hidden; panel(false); setKind('len'); letGo(); dlg.showModal(); $('mm').focus(); $('mm').select(); }
+function openSet() { fromPanel = !$('panel').hidden; panel(false); setKind('len'); letGo(); dlg.showModal(); $('mm').focus(); }
 $('kinds').onclick = e => { if (e.target.dataset.v) setKind(e.target.dataset.v); };
 let hold;                                          // 按住箭頭就連續跑，越久越快
 const letGo = () => clearTimeout(hold);
@@ -1597,9 +1596,11 @@ for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, letG
 $('wheel').onclick = e => { const b = e.target.dataset; if (b.u && !e.detail) bump(b.u, +b.d); };      // 鍵盤按的
 [['hh', 23, 'h'], ['mm', 59, 'm'], ['ss', 59, 's']].forEach(([id, max, u], i) => {
   const el = $(id); let roll = 0;
-  el.onfocus = () => el.select(); el.onblur = () => showSet();
+  el.onfocus = () => el.setSelectionRange(2, 2);      // 游標停在數字後面，看得出可以打字
+  el.onbeforeinput = e => { if (e.data && el.value.length > 1) el.value = ''; };      // 滿兩位再打就是重打
+  el.onblur = () => showSet();
   el.oninput = () => { el.value = el.value.replace(/\D/g, ''); HM[i] = Math.min(max, +el.value || 0); showSet(true); if (i < 2 && el.value.length === 2) $(['mm', 'ss'][i]).focus(); };
-  el.onkeydown = e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bump(u, e.key === 'ArrowUp' ? 1 : -1); el.select(); } };
+  el.onkeydown = e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bump(u, e.key === 'ArrowUp' ? 1 : -1); } };
   el.onwheel = e => { e.preventDefault(); roll += e.deltaY; if (Math.abs(roll) > 30) { bump(u, roll < 0 ? 1 : -1); roll = 0; } };
 });
 $('setForm').onsubmit = e => { e.preventDefault(); showSet(); if ($('go').disabled) return; unlock(); dlg.close(); pomo = null; dropAsk(); palLabel(); startCustom(endAt()); };
