@@ -1,8 +1,8 @@
 # 可頌倒數 🥐 Croissant Countdown
 
-一顆陪你過日子的甜點。平常是時鐘，放音樂會跟著跳舞；要倒數的時候，從麵團開始發酵、膨脹、烤上色，時間到就出爐。
+一顆陪你過日子的甜點。平常是時鐘，放音樂或拍拍手，它會跟著跳舞；要倒數的時候，從麵團開始發酵、膨脹、烤上色，時間到就出爐。
 
-A pastry that keeps you company. It tells the time, dances to your music, runs your pomodoros, and bakes from dough to golden while you count down. One HTML file, no dependencies, works offline. The interface is in Traditional Chinese.
+A pastry that keeps you company. It tells the time, dances to your music, jumps when you clap, runs your pomodoros, and bakes from dough to golden while you count down. One HTML file, no dependencies, works offline. The interface is in Traditional Chinese.
 
 **[打開來看 / Live demo](https://croissant-countdown.pages.dev)**
 
@@ -18,7 +18,7 @@ A pastry that keeps you company. It tells the time, dances to your music, runs y
 
 ![四十五種甜點](docs/desserts.png)
 
-設定裡分成烘焙、蛋糕、點心三頁。常用的可以在「設定 → 外觀」釘選，會有自己的一頁；釘了兩種以上，「換甜點」就只在釘選的裡面輪流。
+在「設定 → 外觀」挑，分成烘焙、蛋糕、點心三頁。常用的可以釘選，會有自己的一頁；釘了兩種以上，「換甜點」就只在釘選的裡面輪流。
 
 五種風格：活力、日系、無印、侘寂、北歐，可以任意搭配。白天淺色，晚上深色。點它一下，它會回應你。
 
@@ -36,15 +36,17 @@ A pastry that keeps you company. It tells the time, dances to your music, runs y
 |---|---|---|
 | ![正在上色的可頌](docs/countdown.png) | ![數字被可頌圍住](docs/final-ten.png) | ![酥皮噴飛](docs/new-year.png) |
 
-### 跟著音樂跳
+### 跟著音樂或拍手跳
 
-它會自己抓拍子、猜曲風，換成不同的舞步：抒情、爵士、流行、嘻哈、舞曲、搖滾、雷鬼、鄉村。
+放音樂時，它會自己抓拍子、猜曲風，換成不同的舞步：抒情、爵士、流行、嘻哈、舞曲、搖滾、雷鬼、鄉村。在「設定 → 跳舞」選要跟著什麼跳：
 
-- **聽電腦**：最準。瀏覽器會請你選來源，記得勾「分享音訊」。需要電腦版 Chrome 或 Edge。
-- **聽現場**：用麥克風聽音樂。戴耳機時聽不到，請改用「聽電腦」。
+- **電腦**：聽電腦正在播的音樂，最準。瀏覽器會請你選來源，記得勾「分享音訊」。需要電腦版 Chrome 或 Edge。
+- **現場**：用麥克風聽音樂。戴耳機時聽不到，請改用「電腦」。
 - **拍手**：用麥克風聽，拍一下跳一下，越大聲跳越高；一群人鼓掌時，越熱烈跳越瘋。適合沒放音樂的時候，因為鼓聲、打字和腳步聲也可能讓它跳。
 
-曲風是聽音色和鼓點猜的，不是認歌。它會累積整首歌的印象，所以一首歌通常只有一種曲風，除非歌真的變了樣。換歌時它會自己聽出來，重新判斷，通常要十幾秒，兩首歌很像時會更久。猜錯的時候，可以自己鎖定一種。拍子也不是每首都準，覺得跑掉時，跟著音樂連按 8 下空白鍵，它會重新對準。
+曲風是聽音色和鼓點猜的，不是認歌。它會累積整首歌的印象，所以一首歌通常只有一種曲風，除非歌真的變了樣。換歌時它會自己聽出來，重新判斷，通常要十幾秒，兩首歌很像時會更久。猜錯的時候，可以自己鎖定一種。
+
+拍子也不是每首都準。某一首跑掉時，跟著音樂連按 8 下空白鍵，它會重新對準。如果每首都慢或快一樣多，通常是藍牙喇叭或擴充座的延遲，到「設定 → 跳舞 → 跳的時機」調一次，之後會記住。
 
 ### 縮成小視窗陪你工作
 
@@ -54,7 +56,7 @@ A pastry that keeps you company. It tells the time, dances to your music, runs y
 
 ### 提醒你休息
 
-可以開喝水和起身提醒，每 30、60 或 90 分鐘一次。番茄鐘專注的時候不會吵你。
+告訴它怎麼叫你，它會叫著你的名字提醒。可以開喝水和起身提醒，每 30、60 或 90 分鐘一次。番茄鐘專注的時候不會吵你。
 
 ## 隱私
 
@@ -77,7 +79,7 @@ A pastry that keeps you company. It tells the time, dances to your music, runs y
 | `D` | 彩排最後 13 秒，再按一次結束 |
 | `H` | 新手導覽；在小視窗裡按，會介紹那三顆按鈕 |
 
-聽音樂的時候：
+跳舞的時候：
 
 | 按鍵 | 功能 |
 |---|---|
