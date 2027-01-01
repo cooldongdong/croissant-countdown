@@ -25,6 +25,7 @@ header{position:fixed;top:0;left:0;right:0;padding:clamp(18px,3vw,52px);display:
 #clock span.c{width:.31em;transform:translateY(-.045em)}
 #clock.big{font-size:min(28vw,38vh)}
 #clock.big span{width:.68em}
+#clock.big .c{width:.34em}
 #clock.final{top:0;bottom:7vh;align-items:center;font-size:min(62vh,60vw)}
 #clock.final span{width:.64em;animation:thump .5s cubic-bezier(.16,1,.3,1)}
 @keyframes thump{from{transform:scale(1.35)}}
@@ -65,7 +66,7 @@ body.final #note{opacity:0}
 #panel button:hover{background:#1b3fd61c}
 #panel .seg button.guess{box-shadow:inset 0 0 0 2px var(--blue)}
 #panel .seg button[aria-pressed=true]{background:var(--blue);color:var(--ink)}
-#panel .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#panel .row,#panel .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #panel .row button{border-radius:99px;box-shadow:inset 0 0 0 2px var(--blue)}
 #panel button:focus-visible{outline:3px solid #e2952f;outline-offset:2px}
 #dlg{margin:auto;border:0;border-radius:28px;padding:32px;width:min(520px,calc(100vw - 32px));background:var(--ink);color:var(--blue);font-family:inherit;font-weight:900}
@@ -121,13 +122,13 @@ body:not(.awake) #dough{cursor:none}
 <div class="seg" id="jumps" title="按 0、1、2、4 切換"><button data-v="">自動</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="4">4</button></div>
 <h2>跳的時機<span id="leadNow"></span></h2>
 <div class="seg" id="leads"><button data-v="-1" title="←">延後</button><button data-v="0">歸零</button><button data-v="1" title="→">提早</button><button data-tap title="跟著拍子連按 8 下（空白鍵）">跟拍</button></div>
-<h2>烤箱聲</h2>
-<div class="seg" id="ovens" title="切換（O）"><button data-v="">關</button><button data-v="1">開</button></div>
+<div class="two"><div><h2>畫面</h2><div class="seg" id="views" title="切換（K）"><button data-v="count">倒數</button><button data-v="clock">時鐘</button></div></div>
+<div><h2>烤箱聲</h2><div class="seg" id="ovens" title="切換（O）"><button data-v="">關</button><button data-v="1">開</button></div></div></div>
 <div class="row"><button id="set" title="設定時間（T）">設定時間</button><button id="demo" title="彩排最後 10 秒（D）">彩排</button></div>
 </section>
 <script>
 /* 要改倒數終點就改這裡，或在網址加 ?to=2026-12-31T22:00
-   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、S 設定、O 烤箱聲、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、0 1 2 4 一小節跳幾下、↑↓ 靈敏度、←→ 延後或提早、空白鍵 跟拍（連按 8 下校正）、T 設定時間。倒數聲沒有開關，一定會響 */
+   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、S 設定、O 烤箱聲、K 倒數或時鐘、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、0 1 2 4 一小節跳幾下、↑↓ 靈敏度、←→ 延後或提早、空白鍵 跟拍（連按 8 下校正）、T 設定時間。倒數聲沒有開關，一定會響 */
 const DEFAULT_TO = '2027-01-01T00:00:00+08:00';
 const BAKE_HOURS = 12;          // 終點前幾小時開始發酵
 
@@ -142,6 +143,9 @@ try {                                              // 自訂的倒數會記住�
   if (!q.has('to') && !q.has('demo') && c.to > Date.now()) { to = c.to; bakeMs = c.to - c.from; custom = true; }
 } catch {}
 let isNewYear = !q.has('to') && !custom;
+/* 時鐘：不倒數的時候陪在旁邊報時。選過就照選的；沒選過的話，跨年過了一天就自動變時鐘 */
+const wantClock = () => localStorage.view ? localStorage.view === 'clock' : Date.now() > NEW_YEAR + 864e5;
+let clockOn = !custom && !q.has('to') && !q.has('demo') && wantClock(), resting = false, sunny = false;
 const $ = id => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -175,9 +179,28 @@ function setFinal(n) {
     burst((x + 1) / 2 * innerWidth, (1 - y) / 2 * innerHeight, 34, .5);
   }
 }
+const HELLO = [[5, '夜深了，早點休息'], [11, '早安'], [14, '午安'], [18, '下午茶時間'], [23, '晚上好'], [24, '夜深了，早點休息']];
+/* 時鐘畫面：白天奶油黃，晚上藍色。有倒數在背後跑的話，最後 13 秒會自己切回去，播完再回來 */
+function rest(left) {
+  const d = new Date(), h = d.getHours(), p = n => String(n).padStart(2, '0'), day = h >= 6 && h < 18;
+  if (!resting || day !== sunny) {
+    resting = true; done = false; sunny = day; setFinal(0); document.body.classList.toggle('done', day); mix();
+  }
+  setClock(`${p(h)}:${p(d.getMinutes())}`, 'big'); document.title = shown;
+  $('line').textContent = left > 0 && custom ? `再 ${left > 5400e3 ? Math.round(left / 3600e3) + ' 小時' : Math.ceil(left / 60e3) + ' 分鐘'}${BREADS[bread].name}出爐` : HELLO.find(x => h < x[0])[1];
+  $('layer').textContent = `${d.getMonth() + 1} 月 ${d.getDate()} 日 星期${'日一二三四五六'[d.getDay()]}`;
+}
+function unrest() { resting = sunny = false; shown = ''; document.body.classList.remove('done'); mix(); }
+function setView(v) {
+  if (v === 'count' && to <= Date.now() && clockOn) { panel(false); return openSet(); }       // 沒有東西在倒數：直接問要倒數多久
+  localStorage.view = v; clockOn = v === 'clock'; tick(); viewLabel();
+}
+const viewLabel = () => pick('views', clockOn ? 'clock' : 'count');
 function tick() {
   const left = to - Date.now();
   cue(left);
+  if (clockOn && (left > 13e3 || left < -(TRACK - LEAD) * 1000)) return rest(left);
+  if (resting) unrest();
   if (left <= 0) {
     if (!done) {
       done = true; doneAt = performance.now();
@@ -192,6 +215,7 @@ function tick() {
     setClock(isNewYear ? '2027' : '00:00', 'big');
     if (left < -(TRACK - LEAD) * 1000) {                // 配樂播完：彩排或自訂倒數就回到原本的倒數
       if (rehearsing) endRehearsal(); else if (custom && Date.now() < NEW_YEAR) newYear();
+      else if (custom && wantClock()) { localStorage.removeItem('custom'); custom = false; clockOn = true; viewLabel(); }
     }
     return;
   }
@@ -218,14 +242,14 @@ function startCustom(t) {
 }
 function newYear() { localStorage.removeItem('custom'); rebase(NEW_YEAR, BAKE_HOURS * 3600e3, false); }
 function rebase(t, span, isCustom) {
-  rehearsing = false; $('demo').textContent = '彩排';
+  rehearsing = false; $('demo').textContent = '彩排'; clockOn = false; viewLabel();
   baseTo = t; bakeMs = span; custom = isCustom; isNewYear = !isCustom; reset(t);
 }
 function reset(t) {
-  to = t; done = false; silence(); clearAmbience(); phrase = 0; bits = []; fx.clearRect(0, 0, fc.width, fc.height);
+  to = t; done = resting = sunny = false; silence(); clearAmbience(); phrase = 0; bits = []; fx.clearRect(0, 0, fc.width, fc.height);
   document.body.classList.remove('done'); setFinal(0); mix(); tick();
 }
-const progress = () => Math.min(1, Math.max(0, 1 - (to - Date.now()) / bakeMs));
+const progress = () => resting ? 1 : Math.min(1, Math.max(0, 1 - (to - Date.now()) / bakeMs));
 
 /* ---------- 可頌：網格在 shader 裡捏出來 ---------- */
 const cv = $('dough'), gl = cv.getContext('webgl2', {alpha: true, antialias: true, premultipliedAlpha: true});
@@ -419,7 +443,7 @@ function draw(now) {
   const size = (tall ? .56 * asp : Math.min(.60, .42 * asp)) * pop, mini = tall ? .20 * asp : Math.min(.155, .125 * asp);
   const home = (tall ? .22 : .27) + k * .012 * Math.sin(t * .8) + live.hop;
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.uniform1f(U.T, t); gl.uniform1f(U.D, done ? 1 : 0);
+  gl.uniform1f(U.T, t); gl.uniform1f(U.D, done || sunny ? 1 : 0);
   const zoom = BREADS[bread].zoom; gl.uniform1i(U.K, bread);
   gl.uniform1f(U.P, q.has('p') ? +q.get('p') : progress());
   const one = (m, a, b, sz, x, y, roll = 0, sq = 0) => {                    // roll：側傾；sq：壓扁（正）或拉長（負）
@@ -687,7 +711,7 @@ function ambience() {                              // 每半秒看一次，提�
     amb.connect(oven); amb.connect(wet).connect(oven.room ||= (r => (r.connect(oven), r))(reverb(ac, 3.2)));
     padEnd = 0; lastBeat = Infinity;
   }
-  const now = ac.currentTime, left = (to - Date.now()) / 1000, m = mood(left * 1000);
+  const now = ac.currentTime, left = resting && to < Date.now() ? Infinity : (to - Date.now()) / 1000, m = mood(left * 1000);
   if (now > padEnd - 1.5) {
     const t = Math.max(now + .05, padEnd), room = left - LEAD - (t - now);      // 第 10 秒前收掉，讓給配樂
     if (room > 5) {
@@ -1175,7 +1199,7 @@ let soloAt = 0, soloLast = -1e9;
 function solo(now) {
   if (now - soloLast > 500) soloAt = now;
   soloLast = now;
-  const beat = (now - soloAt) / 500, mood = moodLock || MOOD_IDS[(Math.floor(beat / 32) + 2) % 4], n = 4 / jumps(mood, .5), B = beat / n, w = Math.min(1, beat / 4);
+  const beat = (now - soloAt) / 500, mood = moodLock || (resting ? 'soft' : MOOD_IDS[(Math.floor(beat / 32) + 2) % 4]), n = 4 / jumps(mood, .5), B = beat / n, w = Math.min(1, beat / 4);
   const o = dance(B, .7 * Math.exp(-(B % 1) * n * 3.5), Math.sin(Math.PI * (B % 1)), .4, mood, .6, n > 2 ? 4 : 8);
   for (const k in o) o[k] *= w;
   return o;
@@ -1190,9 +1214,9 @@ function groove(now) {
     if (f < 1) for (const k in o) o[k] *= f;
     return o;
   }
-  if (!mic) return done ? solo(now) : STILL;
+  if (!mic) return done || resting ? solo(now) : STILL;
   const b = mic.beat, since = (now - hitAt) / 1000, d = hitPow * Math.exp(-since * 7), sync = b.locked && b.period;
-  if (!sync && since > 2.5) return STILL;          // 沒音樂就回到慢慢飄
+  if (!sync && since > 2.5) return resting ? solo(now) : STILL;          // 沒音樂就回到慢慢飄；時鐘畫面就自己輕輕動
   const mood = moodNow(), n = sync ? stride() : 1, ph = sync ? Math.min(1, Math.max(0, 1 - (b.next - now / 1000 - lead) / b.period)) : Math.min(1, since / .45);
   const B = sync ? (b.beat - b.one + ph) / n : beatN + ph;
   const jumped = smooth.out && Math.abs(B - smooth.B) > .3; smooth.B = B;                          // 換跳法或重新對拍的瞬間：記下差多少，用 0.35 秒滑過去
@@ -1241,13 +1265,14 @@ $('ears').onclick = e => { const v = e.target.dataset.v; if (v === undefined || 
 $('moods').onclick = e => { if (e.target.dataset.v !== undefined) setMood(e.target.dataset.v); };
 $('jumps').onclick = e => { if (e.target.dataset.v !== undefined) setJumps(e.target.dataset.v); };
 $('leads').onclick = e => { if (e.target.dataset.tap !== undefined) return tapBeat(e.timeStamp); const v = e.target.dataset.v; if (v !== undefined) setLead(+v && mic ? leadAt() + +v : 0); };
+$('views').onclick = e => { if (e.target.dataset.v) setView(e.target.dataset.v); };
 $('ovens').onclick = e => { const v = e.target.dataset.v; if (v !== undefined && !!v !== ovenOn) { flipOven(); labels(); } };
 cv.addEventListener('pointerdown', () => { if (!$('panel').hidden) panel(false); });
-const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: () => { panel(false); openSet(); }, full: toggle, snd: unlock, oven: flipOven, demo: () => { unlock(); panel(false); rehearse(); }};
+const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: () => { panel(false); openSet(); }, full: toggle, snd: unlock, oven: flipOven, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
 for (const id in act) if ($(id)) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
 addEventListener('keydown', e => {
   if (dlg.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more'}[e.key.toLowerCase()];
+  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view'}[e.key.toLowerCase()];
   if (e.key === ' ' && (mic || e.target === document.body)) { e.preventDefault(); tapBeat(e.timeStamp); }
   if (mic && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); setLead(leadAt() + (e.key === 'ArrowRight' ? 1 : -1)); }
   if (mic && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setSens(e.key === 'ArrowUp' ? 1 : -1); }
@@ -1265,7 +1290,7 @@ addEventListener('pointermove', wake); addEventListener('pointerdown', wake); wa
 const stayOn = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {}); };
 document.addEventListener('visibilitychange', stayOn); addEventListener('pointerdown', stayOn); stayOn();
 
-labels(); micLabel(); moodLabel(); setInterval(tick, 100); requestAnimationFrame(draw);
+labels(); micLabel(); moodLabel(); viewLabel(); setInterval(tick, 100); requestAnimationFrame(draw);
 </script>
 </body>
 </html>
