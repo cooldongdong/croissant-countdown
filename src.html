@@ -82,7 +82,10 @@ body.final #note{opacity:0}
 .pane:not(.on){visibility:hidden}
 #panel .swatch button{height:70px;font-size:15px;display:grid;justify-items:center;align-content:center;gap:5px}
 .swatch i{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--butter) 50%,var(--blue) 50%);box-shadow:0 0 0 2px #fff9}
-#breads{grid-auto-flow:row!important;grid-template-columns:repeat(5,1fr)}
+#shelves{margin-bottom:6px!important}
+#breads{grid-auto-flow:row!important;grid-template-columns:repeat(5,1fr);align-content:start;aspect-ratio:1.3;position:relative}
+#breads button[hidden]{display:none}
+#breads.none::before{content:"還沒有釘選。選一種甜點，再按右上角的「釘選」";position:absolute;inset:0;display:grid;place-items:center;padding:0 48px;text-align:center;line-height:1.6}
 #panel #breads button{height:auto;aspect-ratio:1.06;position:relative}
 #breads canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #panel #breads button[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 16%,transparent);box-shadow:inset 0 0 0 2.5px var(--blue)}
@@ -274,6 +277,7 @@ body:not(.awake) #dough{cursor:none}
 <h2>風格</h2>
 <div class="seg swatch" id="looks" title="切換（P）"></div>
 <h2>甜點：<span id="breadName"></span><button id="pin" aria-pressed="false">釘選</button></h2>
+<div class="seg" id="shelves"><button data-v="pin">釘選</button><button data-v="bake">烘焙</button><button data-v="cake">蛋糕</button><button data-v="snack">點心</button></div>
 <div class="seg" id="breads" title="切換（B）"></div>
 </div>
 <div class="pane" id="music">
@@ -365,7 +369,27 @@ const BREADS = [
   {name: '鯛魚燒', zoom: .98, wide: .95, foot: .7, tilt: .2, steps: ['倒進魚模中', '印出魚鱗中', '烤上色中', '烤到酥脆中'], out: '先吃頭還是尾'},
   {name: '薑餅人', zoom: 1.02, wide: .72, foot: .95, tilt: .3, steps: ['壓模中', '邊緣膨起來了', '烤上色中', '畫糖霜中'], out: '小心牠跑掉'},
   {name: '三色丸子', zoom: .98, wide: 1, foot: .45, turn: .25, end: '完成', steps: ['搓圓中', '串起來了', '染上顏色中', '刷糖漿中'], out: '賞花去'},
-  {name: '霜淇淋', zoom: .95, wide: .45, foot: 1, tilt: -.72, end: '完成', steps: ['捲甜筒中', '擠第一圈中', '一圈一圈往上', '撒糖粒中'], out: '快吃，要融了'}
+  {name: '霜淇淋', zoom: .95, wide: .45, foot: 1, tilt: -.72, end: '完成', steps: ['捲甜筒中', '擠第一圈中', '一圈一圈往上', '撒糖粒中'], out: '快吃，要融了'},
+  {name: '貝果', zoom: 1, wide: 0.74, foot: 0.8, tilt: -0.1, steps: ['麵團發酵中', '水煮過，膨起來了', '烤上色中', '對切、抹奶油乳酪'], out: '又香又有嚼勁'},
+  {name: '司康', zoom: 1, wide: 0.7, foot: 0.95, tilt: -0.45, steps: ['麵團靜置中', '長高、裂開中', '烤上色中', '夾奶油和果醬'], out: '配一壺紅茶'},
+  {name: '泡芙', zoom: 1, wide: 0.7, foot: 0.9, tilt: -0.45, steps: ['麵糊擠好了', '在爐裡鼓起來', '烤乾外殼中', '擠奶油中'], out: '小心奶油流出來'},
+  {name: '瑪德蓮', zoom: 1, wide: 0.66, foot: 0.95, tilt: 0.05, turn: 0.35, steps: ['麵糊冷藏中', '鼓出小肚臍', '邊緣上色中', '快出爐了'], out: '沾一口熱茶'},
+  {name: '吉拿棒', zoom: 0.86, wide: 0.62, foot: 1.1, tilt: -0.6, steps: ['麵糊擠進油鍋', '炸到膨起來', '炸上色中', '沾肉桂糖中'], out: '沾巧克力吃'},
+  {name: '蛋糕捲', zoom: 0.92, wide: 0.95, foot: 0.85, tilt: -0.45, turn: 0.55, steps: ['麵糊抹平中', '蛋糕長高中', '捲起來了', '撒糖粉、放草莓'], out: '切一片給你'},
+  {name: '抹茶千層', zoom: 1, wide: 0.74, foot: 0.9, tilt: -0.3, steps: ['煎第一張餅皮', '一層皮一層奶油', '快疊滿了', '撒抹茶粉中'], out: '一層一層慢慢吃'},
+  {name: '提拉米蘇', zoom: 1, wide: 0.7, foot: 0.95, tilt: -0.35, turn: 0.5, steps: ['餅乾沾咖啡中', '一層一層鋪上去', '冷藏定型中', '撒可可粉中'], out: '帶我走'},
+  {name: '水果塔', zoom: 1, wide: 0.78, foot: 0.8, tilt: -0.2, steps: ['塔皮入模中', '烤塔皮中', '填卡士達中', '擺水果中'], out: '先吃哪一顆呢'},
+  {name: '聖代', zoom: 0.72, wide: 0.56, foot: 1.25, tilt: -0.72, steps: ['杯底鋪果醬中', '一層一層倒滿', '挖冰淇淋球中', '淋巧克力、放櫻桃'], out: '快融化了，快吃'},
+  {name: '可麗餅', zoom: 0.74, wide: 0.58, foot: 1.2, tilt: -0.72, steps: ['麵糊攤平中', '餅皮煎好了', '捲起來、擠奶油', '放草莓和香蕉'], out: '邊走邊吃'},
+  {name: '車輪餅', zoom: 0.92, wide: 0.72, foot: 0.8, tilt: -0.4, steps: ['麵糊倒進模具', '邊緣膨起來了', '夾餡、蓋起來', '剝開看看'], out: '紅豆的，趁熱吃'},
+  {name: '銅鑼燒', zoom: 1, wide: 0.8, foot: 0.6, tilt: -0.4, steps: ['麵糊靜置中', '冒泡了，翻面', '煎上色中', '夾紅豆餡中'], out: '一口咬到紅豆'},
+  {name: '草莓大福', zoom: 0.95, wide: 0.95, foot: 0.6, tilt: -0.35, steps: ['搓麻糬中', '包紅豆餡中', '草莓放進去了', '切開看看'], out: '軟軟的，小口吃'},
+  {name: '糖葫蘆', zoom: 0.68, wide: 0.62, foot: 1.3, tilt: -0.8, steps: ['串第一顆中', '一顆一顆串上去', '熬糖漿中', '裹上糖衣中'], out: '喀滋一聲'},
+  {name: '棉花糖', zoom: 0.72, wide: 0.62, foot: 1.45, tilt: -0.8, steps: ['砂糖加熱中', '吹出糖絲了', '一圈一圈繞上去', '蓬起來了'], out: '像咬一口雲'},
+  {name: '棒棒糖', zoom: 0.78, wide: 0.62, foot: 1.3, tilt: -0.85, steps: ['煮糖漿中', '捲成一圈一圈', '放涼變硬中', '綁蝴蝶結中'], out: '慢慢舔，不要咬'},
+  {name: '布朗尼', zoom: 0.95, wide: 0.76, foot: 0.7, tilt: -0.35, turn: 0.5, steps: ['麵糊入模中', '慢慢長高中', '表面裂出紋路', '放冰淇淋、淋醬'], out: '冰的熱的一起吃'},
+  {name: '冰棒', zoom: 0.78, wide: 0.62, foot: 1.2, tilt: -0.85, steps: ['倒進模具中', '結冰中', '凍硬了', '沾巧克力中'], out: '小心滴下來'},
+  {name: '生日蛋糕', zoom: 0.8, wide: 0.92, foot: 0.85, tilt: -0.42, steps: ['蛋糕長高中', '疊上第二層', '抹奶油中', '插蠟燭、點火'], out: '許個願吧'}
 ];
 const readyText = () => BREADS[bread].name + (BREADS[bread].end || '出爐');
 const icing = () => L.bits ? L.icing : BREADS[bread].icing || L.icing;
@@ -473,9 +497,23 @@ const progress = () => resting ? pomo?.phase === 'focus' ? Math.min(1, Math.max(
 const cv = $('dough'), gl = cv.getContext('webgl2', {alpha: true, antialias: true, premultipliedAlpha: true});
 const VS = `#version 300 es
 precision highp float;
-in vec2 g; uniform mat3 R; uniform vec2 scale; uniform vec2 shift; uniform float P; uniform int K;
+in vec2 g; uniform mat3 R; uniform vec2 scale; uniform vec2 shift; uniform float P,T; uniform int K;
 out vec3 N; out vec3 W; out vec2 G; out float H; out vec3 Q;
 const float PI=3.14159265;
+/* 圓形的甜點：e 繞一圈，u 從底部中心經過側面走到頂部中心。R0、R1 是底和頂的半徑，c 是圓角 */
+vec2 box(float u,float R0,float R1,float y0,float y1,float c){
+  if(u<.12) return vec2((R0-c)*u/.12,y0);
+  if(u<.2){ float f=(u-.12)/.08*PI*.5; return vec2(R0-c+c*sin(f),y0+c-c*cos(f)); }
+  if(u<.42){ float f=(u-.2)/.22; return vec2(mix(R0,R1,f),mix(y0+c,y1-c,f)); }
+  if(u<.5){ float f=(u-.42)/.08*PI*.5; return vec2(R1-c+c*cos(f),y1-c+c*sin(f)); }
+  return vec2((R1-c)*(1.-(u-.5)*2.),y1);
+}
+float lobe(float a,float f,float l,float w){                        // 從中心伸出去的一條圓頭手臂
+  float d=abs(mod(a-f+PI,2.*PI)-PI), q=sin(d); if(d>PI*.5) return 0.;
+  return l*q<w?l*cos(d)+sqrt(w*w-l*l*q*q):w/max(q,.001);
+}
+float side(float a,float f,float d){ return pow(max(cos(a-f),0.)/d,16.); }          // 多邊形的一條邊
+#if SET==0
 float puff(){ return .74+.10*smoothstep(0.,.3,P)+.16*smoothstep(.3,.62,P); }     // 發酵長大一點，進爐再膨起來
 float open(){ return .3+.7*smoothstep(.3,.62,P); }                              // 割痕、層次、格紋在爐裡撐開
 vec4 baguette(float e,float v,float t,float rise){
@@ -498,20 +536,7 @@ vec4 pineapple(float e,float v,float rise){
   float a=PI*e, r=sin(a)*rise, n=sin(v);                           // 格紋太細，在上色那邊畫
   return vec4(-cos(a)*rise,n*r*(n>0.?.74:.34),cos(v)*r,.8);
 }
-/* 圓形的甜點：e 繞一圈，u 從底部中心經過側面走到頂部中心。R0、R1 是底和頂的半徑，c 是圓角 */
-vec2 box(float u,float R0,float R1,float y0,float y1,float c){
-  if(u<.12) return vec2((R0-c)*u/.12,y0);
-  if(u<.2){ float f=(u-.12)/.08*PI*.5; return vec2(R0-c+c*sin(f),y0+c-c*cos(f)); }
-  if(u<.42){ float f=(u-.2)/.22; return vec2(mix(R0,R1,f),mix(y0+c,y1-c,f)); }
-  if(u<.5){ float f=(u-.42)/.08*PI*.5; return vec2(R1-c+c*cos(f),y1-c+c*sin(f)); }
-  return vec2((R1-c)*(1.-(u-.5)*2.),y1);
-}
 /* 不是圓的那幾種：從中心往某個方向，走多遠會碰到邊 */
-float lobe(float a,float f,float l,float w){                        // 從中心伸出去的一條圓頭手臂
-  float d=abs(mod(a-f+PI,2.*PI)-PI), q=sin(d); if(d>PI*.5) return 0.;
-  return l*q<w?l*cos(d)+sqrt(w*w-l*l*q*q):w/max(q,.001);
-}
-float side(float a,float f,float d){ return pow(max(cos(a-f),0.)/d,16.); }          // 多邊形的一條邊
 float chips(vec2 p){ float d=9.; for(int i=0;i<13;i++){ float k=float(i); d=min(d,length(p-.84*sqrt((k+.5)/13.)*vec2(sin(k*2.4),cos(k*2.4)))); } return d; }
 vec4 snack(float e,float u,float rise){
   float a=(e-.5)*2.*PI, H=.6, top=smoothstep(.5,.52,u); vec2 dir=vec2(sin(a),cos(a)), b;
@@ -639,7 +664,134 @@ void main(){
   if(K==2&&min(g.x,1.-g.x)<.0125) N=R*vec3(sign(g.x-.5),0.,0.);    // 吐司的切面是平的
   float z=W.z; float k=1./(1.-z*.13);
   gl_Position=vec4(W.xy*scale*k+shift,-z*.2,1.);
-}`;
+}
+#else
+flat out int I;
+/* 第二組甜點：由好幾個零件組成。g.x 依序走過每個零件，l 從零件的底走到頂，a 繞一圈；O 是零件自己的座標，I 是第幾個零件 */
+float ap(float a,float b){ return smoothstep(a,b,P); }
+vec2 ball(float l,float x,float y){ if(l<=0.||l>=1.) return vec2(0.,l<=0.?-y:y); float t=(l-.5)*PI; return vec2(x*cos(t),y*sin(t)); }
+vec2 dome(float l,float x,float y){ if(l<.25) return vec2(x*l/.25,0.); float t=(l-.25)/.75*PI*.5; return vec2(x*cos(t),y*sin(t)); }
+vec2 berry(float l){ float t=(l-.5)*PI; return vec2(cos(t)*(1.-.34*sin(t)),1.22*sin(t)); }
+vec3 rz(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z); }
+vec3 rx(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z); }
+vec3 ry(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x); }
+int parts(){ return K==25||K==28||K==31?1:K==32||K==26||K==27||K==37||K==38?3:K==36?2:K==29||K==30||K==41||K==43?4:K==42?5:K==39?6:K==34||K==35?7:K==40?11:K==44?12:14; }
+vec3 part(int i,float l,float a,out vec3 O){
+  vec2 d=vec2(-sin(a),cos(a)), b=vec2(0.); float f=float(i), rise=.8+.2*ap(0.,.3), fin=ap(.86,.94), A=atan(d.x,d.y), top=smoothstep(.5,.52,l);
+  if(K==25){                                                       // 貝果：烤好對切，夾奶油乳酪
+    float e=(l-.5)*2.*PI, s=sin(a), r=.41*mix(.72,1.,ap(0.,.62)); vec3 o=vec3(sin(e),0.,cos(e));
+    O=o*(.60+cos(a)*r*(1.+.02*sin(e*7.)))+vec3(0.,sign(s)*(.10*fin*min(1.,abs(s)/.12)+r*.84*abs(s)),0.); return O;
+  }
+  if(K==26){                                                       // 司康：中間裂開，夾奶油和果醬
+    float w=1.+.022*sin(A*5.+1.)+.014*sin(A*11.), h=mix(.55,1.,ap(.2,.62));
+    if(i==0){ b=box(l,.80,.84,-.52,-.52+.46*h,.09); O=vec3(d.x*b.x*w,b.y,d.y*b.x*w); return O; }
+    if(i==1){ b=ball(l,.84+.05*sin(A*6.)+.03*sin(A*11.+2.),.17); O=vec3(d.x*b.x,b.y,d.y*b.x); return O*fin+vec3(0.,-.03-.25*(1.-fin),0.); }
+    b=box(l,.84,.76,0.,.40*h,.13); b.y+=top*.07*(1.-b.x*b.x/.6)+top*.02*sin(d.x*b.x*9.)*sin(d.y*b.x*8.); O=vec3(d.x*b.x*w,b.y,d.y*b.x*w);
+    return rx(rz(O,-.10*fin),-.07*fin)+vec3(0.,-.52+.45*h+.15*fin,0.);
+  }
+  if(K==27){                                                       // 泡芙：鼓起來之後切開，擠一圈奶油再蓋上
+    float h=mix(.35,1.,ap(.28,.6)), w=1.+.035*sin(A*3.+1.)+.025*sin(A*7.);
+    if(i==0){ b=box(l,.56,.82,-.55*h,0.,.13); O=vec3(d.x*b.x*w,b.y,d.y*b.x*w); return O+vec3(0.,-.10,0.); }
+    if(i==1){ float g=.5+.5*cos(A*9.+l*7.); b=ball(l,.80*(.90+.10*g),.30); O=vec3(d.x*b.x,b.y,d.y*b.x); return O*fin+vec3(0.,.06-.3*(1.-fin),0.); }
+    b=dome(l,.80,.62*h); b*=1.+.05*sin(A*4.+b.y*5.)*sin(b.y*7.+A*2.)+.03*sin(A*9.+b.y*12.); O=vec3(d.x*b.x*w,b.y,d.y*b.x*w); return rz(O,-.08*fin)+vec3(0.,-.10+.33*fin,0.);
+  }
+  if(K==28){                                                       // 瑪德蓮：貝殼模印出一道道稜線
+    b=box(l,.97,.97,-.14,.0,.06); vec2 q=d*b.x; float w=mix(.40,.74,smoothstep(-1.,.25,q.y)); float ph=atan(q.x*w,q.y+1.25), rb=abs(sin(ph*17.));
+    b.y+=top*(.40*ap(.1,.62)*(1.-b.x*b.x)+.085*pow(rb,.6)*smoothstep(-1.1,-.5,q.y)*smoothstep(1.,.85,b.x)*ap(.2,.6)); O=vec3(q.x*w,b.y,q.y*(1.+.035*rb*smoothstep(.2,.8,q.y))); return O;
+  }
+  if(K==29){                                                       // 吉拿棒：星形的長條，插在熱巧克力杯裡
+    if(i==0){ b=box(l,.44,.56,-1.05,-.22,.07); float in1=top*(1.-smoothstep(.44,.47,b.x)); b.y-=.10*in1; O=vec3(d.x*b.x,b.y,d.y*b.x); return O; }
+    float L=mix(.9,1.92,ap(0.,.6)), r=.165*(1.+.20*cos(a*6.+l*3.))*mix(.75,1.,ap(.3,.62)); b=box(l,1.,1.,0.,L,.12); O=vec3(d.x*b.x*r,b.y,d.y*b.x*r);
+    return ry(rz(rx(O,i==2?-.16:.10),i==1?.36:i==2?.02:-.34),0.)+vec3((f-2.)*.17,-.84,i==2?-.16:.08);
+  }
+  if(K==30){                                                       // 蛋糕捲：切面一圈奶油漩渦，上面三顆草莓
+    if(i==0){ float h=mix(.46,.64,ap(0.,.62)); b=box(l,h,h,-1.08,1.08,.05); O=vec3(d.x*b.x,b.y,d.y*b.x); O.x=max(O.x,-h*.93); return vec3(O.y,O.x,-O.z)*vec3(1.,1.,1.); }
+    b=berry(l); O=vec3(d.x*b.x,b.y,d.y*b.x); return O*.21*ap(.88+.02*f,.93+.02*f)+vec3((f-2.)*.62,.60+.22*fin,0.);
+  }
+  if(K==31){                                                       // 千層：一張餅皮、一層奶油，一直疊上去
+    float R=pow(side(A,PI,.60)+side(A,1.13,.44)+side(A,-1.13,.44),-1./16.), n=ceil(ap(0.,.84)*10.)/10.; b=box(l,1.,1.,-.44,-.44+.086*(n*10.),.02); b.x*=1.-.012*smoothstep(.5,.62,fract((b.y+.44)/.086)); O=vec3(d.x*b.x*R,b.y,d.y*b.x*R); return O;
+  }
+  if(K==32){                                                       // 提拉米蘇：一層手指餅乾、一層乳酪，撒可可粉，放兩片薄荷
+    if(i==0){ float R=pow(pow(abs(d.x)/.80,16.)+pow(abs(d.y)/.80,16.),-1./16.), h=.14+.84*ap(0.,.8); b=box(l,1.,1.,-.50,-.50+h,.05); b.x*=1.+.012*sin(b.y*13.); O=vec3(d.x*b.x*R,b.y,d.y*b.x*R); return O; }
+    b=ball(l,1.,.16); O=vec3(d.x*b.x*.58,b.y+.3*d.y*b.x*d.y*b.x,d.y*b.x); float s=i==1?1.:-1.; return ry(rx(O*.27,-.35),s*.85)*ap(.93,.98)+vec3(s*.16,.58,.12);
+  }
+  if(K==33){                                                       // 水果塔：塔皮、卡士達，再把水果一顆顆擺上去
+    if(i==0){ b=box(l,.78,1.,-.36,.10,.05); b.x*=1.+.030*cos(a*22.)*smoothstep(.16,.36,l)*smoothstep(.66,.5,l); float in1=top*(1.-smoothstep(.86,.90,b.x)); b.y+=in1*mix(-.34,-.06,ap(.55,.75)); O=vec3(d.x*b.x,b.y,d.y*b.x); return O; }
+    float s=ap(.80+.011*f,.85+.011*f);
+    if(i<7){ float t=(f-1.)*PI/3.; bool sb=i%2==1; b=sb?berry(l):ball(l,1.,1.); O=vec3(d.x*b.x,b.y,d.y*b.x); if(!sb) O*=vec3(1.25,.62,.72); return ry(vec3(0.,0.,.60)+(sb?rx(O,-.55):O)*.255,t)*mix(.9,1.,s)*vec3(1.,1.,1.)*step(.01,s)+vec3(0.,.20*s-.1*(1.-s),0.); }
+    b=ball(l,1.,.94); O=vec3(d.x*b.x,b.y,d.y*b.x); O.y-=.28*smoothstep(.42,.0,length(O.xz))*step(0.,O.y); if(i==13) return rx(O,.1)*.17*s+vec3(0.,.44*s,0.); return ry(vec3(0.,0.,.25)+rx(O,.3)*.15,(f-7.)*PI/3.+.5)*step(.01,s)+vec3(0.,.24*s-.1*(1.-s),0.);
+  }
+  if(K==34){                                                       // 聖代：玻璃杯一層層倒滿，放冰淇淋球、櫻桃、餅乾棒
+    if(i==0){ float t=l*6.; vec2 p0=vec2(0.,-1.30),p1=vec2(.42,-1.28),p2=vec2(.11,-1.16),p3=vec2(.13,-1.04),p4=vec2(.40,-.80),p5=vec2(.64,.06),p6=vec2(0.,.06); b=t<1.?mix(p0,p1,t):t<2.?mix(p1,p2,t-1.):t<3.?mix(p2,p3,t-2.):t<4.?mix(p3,p4,sin((t-3.)*PI*.5)):t<5.?mix(p4,p5,t-4.):mix(p5,p6,t-5.); O=vec3(d.x*b.x,b.y,d.y*b.x); return O; }
+    if(i==4){ b=ball(l,1.,.95); O=vec3(d.x*b.x,b.y,d.y*b.x); return O*.15*ap(.93,.97)+vec3(.02,1.02,.06); }
+    if(i>4){ b=box(l,1.,1.,0.,1.15,.05); O=vec3(d.x*b.x*.085,b.y,d.y*b.x*.085); return rz(O,i==5?-.34:-.52)*ap(.86,.92)+vec3(i==5?.22:.30,.1,-.22); }
+    float s=ap(.28+.16*f,.42+.16*f); b=ball(l,1.,.92); b.x*=1.+.05*smoothstep(-.1,-.45,b.y)*(1.+sin(A*9.)); O=vec3(d.x*b.x,b.y,d.y*b.x); return O*(i==3?.37:.38)*s+(i==1?vec3(-.28,.26,.06):i==2?vec3(.28,.26,.08):vec3(0.,.66,.02))*vec3(1.,s,1.);
+  }
+  if(K==35){                                                       // 可麗餅：餅皮捲成圓錐，塞滿奶油和草莓
+    if(i==0){ float t=l<.84?l/.84:1., r=mix(.07,.66,pow(t,.92)); if(l<.04) r=.07*l/.04; b=l<.84?vec2(r,mix(-1.35,.12,t)):vec2(.66*(1.-(l-.84)/.16),.12-.16*smoothstep(0.,.3,(l-.84)/.16)); float w=smoothstep(.5,.84,l)*(1.-smoothstep(.84,.95,l)); b.x*=1.+w*(.06*sin(A*3.+1.)+.03*sin(A*7.)); b.y+=w*.10*sin(A*2.+2.); O=vec3(d.x*b.x,b.y,d.y*b.x); return O; }
+    float s=ap(.84+.015*f,.90+.015*f);
+    if(i==1){ float g=.5+.5*cos(l*15.-A); b=ball(l,.56*(.90+.10*g),.52); O=vec3(d.x*b.x,b.y,d.y*b.x); return O*ap(.62,.88)+vec3(0.,.12,0.); }
+    if(i<5){ b=berry(l); O=vec3(d.x*b.x,b.y,d.y*b.x); return rz(O*.22,i==2?.5:i==3?-.45:0.)*s+(i==2?vec3(-.33,.48,.25):i==3?vec3(.33,.46,.27):vec3(.02,.72,.02)); }
+    if(i==5){ b=box(l,1.,1.,-.05,.05,.03); O=vec3(d.x*b.x,b.y,d.y*b.x); O.xz*=.21; return rx(rz(O,.1),1.15)*s+vec3(0.,.36,.50); }
+    b=box(l,1.,1.,0.,1.15,.03); O=vec3(d.x*b.x*.06,b.y,d.y*b.x*.06); return rz(O,-.42)*s+vec3(.12,.2,-.25);
+  }
+  if(K==36){                                                       // 車輪餅：一個完整，一個剝開看得到紅豆
+    float h=mix(.16,.32,ap(.2,.62)); b=box(l,.84,.80,-h,h,.08); float r=b.x, rg=smoothstep(.58,.62,r)*(1.-smoothstep(.66,.70,r)), sp=(1.-smoothstep(.05,.09,abs(sin(A*4.))*r))*smoothstep(.22,.26,r)*(1.-smoothstep(.58,.62,r));
+    b.y+=sign(l-.5)*smoothstep(.42,.5,abs(l-.5)+.42)*(.045*max(rg,sp)*step(.52,l)); O=vec3(d.x*b.x,b.y,d.y*b.x);
+    if(i==0) return O+vec3(0.,-.30,0.); O.z=min(O.z,mix(.9,.16,ap(.92,.96))); return rx(O,-.42*ap(.92,.96))*ap(.58,.7)+vec3(0.,.36,-.12);
+  }
+  if(K==37){                                                       // 銅鑼燒：兩片餅皮夾紅豆餡
+    float h=mix(.5,1.,ap(.25,.6));
+    if(i==0){ b=dome(1.-l,.94,-.36*h); O=vec3(d.x*b.x,b.y,d.y*b.x); return O+vec3(0.,-.06,0.); }
+    if(i==1){ b=ball(l,.86+.03*sin(A*7.)+.02*sin(A*13.),.24); O=vec3(d.x*b.x,b.y,d.y*b.x); return O*mix(.5,1.,fin)+vec3(0.,.04*fin,0.); }
+    b=dome(l,.96,.42*h); b.x*=1.+.008*sin(A*5.); O=vec3(d.x*b.x,b.y,d.y*b.x); return rx(rz(O,-.05*fin),-.16*fin)+vec3(0.,-.05+.19*fin,-.02);
+  }
+  if(K==38){                                                       // 草莓大福：一顆完整，一顆切開
+    if(i==2){ b=berry(l); O=vec3(d.x*b.x,b.y,d.y*b.x); return rz(O,.3)*.19*ap(.93,.98)+vec3(.72,-.20,.62); }
+    b=ball(l,.66,.54); b.y=b.y<0.?b.y*.72:b.y; b.x*=1.+.015*sin(A*3.+1.); O=vec3(d.x*b.x,b.y,d.y*b.x)*mix(.78,1.,ap(0.,.6));
+    if(i==0) return O+vec3(-.46,0.,-.36); O.z=min(O.z,mix(.7,.02,ap(.87,.93))); return ry(rx(O,-.62*ap(.87,.93)),.12)+vec3(.40,.02,.22);
+  }
+  if(K==39){                                                       // 糖葫蘆：一顆一顆串上去，最後裹糖
+    if(i==0){ b=box(l,1.,1.,-1.80,1.1,.02); O=vec3(d.x*b.x*.045,b.y,d.y*b.x*.045); return rz(O,-.42); }
+    float s=ap(.02+.14*(f-1.),.14+.14*(f-1.)); b=ball(l,1.,.93); b.x*=1.+.02*sin(A*5.); b.y-=.10*smoothstep(.35,0.,b.x)*sign(b.y); O=vec3(d.x*b.x,b.y,d.y*b.x); return rz(O*.335*s+vec3(0.,-1.62+.525*f,0.),-.42);
+  }
+  if(K==40){                                                       // 棉花糖：一團一團繞上去
+    if(i==0){ b=box(l,.035,.15,-1.55,.0,.02); O=vec3(d.x*b.x,b.y,d.y*b.x); return O; }
+    float s=ap(.05+.06*f,.28+.06*f), t=f*2.4, y=i==10?.92:-.04+.10*f, r=i==10?0.:.40*sin(clamp((y+.35)/1.35,0.,1.)*PI); b=ball(l,1.,.92); O=vec3(d.x*b.x,b.y,d.y*b.x); O*=1.+.05*sin(O.x*9.+f)*sin(O.y*8.)*sin(O.z*9.+2.);
+    return O*(i==10?.40:.50)*s+vec3(sin(t)*r,y,cos(t)*r);
+  }
+  if(K==41){                                                       // 棒棒糖：捲成一圈圈，綁個蝴蝶結
+    if(i==0){ float R=mix(.35,.92,ap(0.,.62)); b=box(l,R,R,-.17,.17,.15); O=vec3(d.x*b.x,b.y,d.y*b.x); return vec3(O.x,-O.z-.47+R,O.y); }
+    if(i==1){ b=box(l,1.,1.,-1.75,-.2,.03); O=vec3(d.x*b.x*.055,b.y,d.y*b.x*.055); return O; }
+    b=ball(l,1.,1.); O=vec3(d.x*b.x,b.y,d.y*b.x); float s=i==2?1.:-1.; return rz(vec3(O.x*.25,O.y*(.055+.10*abs(O.x+s)*.5),O.z*.09)+vec3(s*.24,0.,0.),s*.28)*fin+vec3(0.,-.62,.06);
+  }
+  if(K==42){                                                       // 布朗尼：裂紋脆皮，趁熱放一球冰淇淋
+    if(i==0){ float R=pow(pow(abs(d.x)/.86,18.)+pow(abs(d.y)/.86,18.),-1./18.), h=mix(.34,.62,ap(.15,.62)); b=box(l,1.,1.,-.48,-.48+h,.05); b.x*=1.+.012*sin(b.y*17.+A*3.); vec2 q=d*b.x*R; b.y+=top*.025*sin(q.x*8.+sin(q.y*5.)*2.)*sin(q.y*7.+1.); O=vec3(d.x*b.x*R,b.y,d.y*b.x*R); return O; }
+    if(i==1){ b=ball(l,1.,.92); b.x*=1.+.05*smoothstep(-.1,-.5,b.y)*(1.+sin(A*8.)); O=vec3(d.x*b.x,b.y,d.y*b.x); return O*.46*ap(.87,.94)+vec3(0.,.14+.33*ap(.87,.94),0.); }
+    b=ball(l,1.,.55); b.x*=1.+.12*sin(A*4.+b.y*6.); O=vec3(d.x*b.x,b.y,d.y*b.x); return ry(O*.15,f)*ap(.5,.6)+(i==2?vec3(-.60,.17,.52):i==3?vec3(.58,.17,.56):vec3(.60,.17,-.50));
+  }
+  if(K==43){                                                       // 冰棒：兩支疊在一起，一支沾了巧克力
+    bool ice=i%2==0; float s=i<2?1.:-1., gr=ap(0.,.5); if(ice){ b=box(l,1.,1.,-.62,mix(-.2,1.02,gr),.06); float y=b.y-.56, rr=y>0.?sqrt(max(1.-pow(y/.46,2.2),0.)):1.; if(gr<1.) rr=1.; float R=pow(pow(abs(d.x)/.47,4.)+pow(abs(d.y)/.19,4.),-.25); O=vec3(d.x*b.x*R*rr,b.y,d.y*b.x*R*rr); O.z*=1.-.20*(1.-smoothstep(.06,.10,abs(abs(O.x)-.19)))*smoothstep(-.5,-.4,b.y)*(1.-smoothstep(.5,.65,b.y)); }
+    else { b=box(l,1.,1.,-1.25,-.55,.05); O=vec3(d.x*b.x*.13,b.y,d.y*b.x*.05); }
+    return rz(O,s*.25)+vec3(-s*.30,0.,s*.22);
+  }
+  /* 生日蛋糕：兩層，抹好糖霜再插蠟燭，出爐時點亮 */
+  if(i==0){ b=box(l,1.,1.,-.68,mix(-.45,-.04,ap(0.,.5)),.07); O=vec3(d.x*b.x,b.y,d.y*b.x); return O; }
+  if(i==1){ b=box(l,.62,.62,0.,.50,.06); O=vec3(d.x*b.x,b.y,d.y*b.x); float u=ap(.40,.62); return O*vec3(min(1.,u*3.),u,min(1.,u*3.))+vec3(0.,-.06-.2*(1.-min(1.,u*6.)),0.); }
+  float t=(mod(f-2.,5.))*2.*PI/5.+.3; vec3 at=vec3(sin(t)*.40,.42,cos(t)*.40);
+  if(i<7){ b=box(l,1.,1.,0.,.42,.02); O=vec3(d.x*b.x*.045,b.y,d.y*b.x*.045); float u=ap(.88,.94); return O*vec3(step(.001,u),u,step(.001,u))+at-vec3(0.,.1*(1.-u),0.); }
+  b=ball(l,1.,1.); b.x*=1.-.45*b.y; O=vec3(d.x*b.x,b.y,d.y*b.x); return O*vec3(.055,.12,.055)*ap(.955,.985)*(1.+.10*sin(T*9.+f*2.))+at+vec3(0.,.42+.13*ap(.955,.985),0.);
+}
+void main(){
+  int n=parts(), i=0; float x=g.x; if(n>1){ if(x<.3999) x/=.4; else { x=(x-.4)/.6*float(n-1); i=min(int(x),n-2); x-=float(i); i++; } x=clamp((x-.5)*1.16+.5,0.,1.); }
+  float a=g.y*2.*PI, h=.004, m=n>1||K!=25?clamp(x,.012,.988):x; vec3 O2;
+  vec3 p=part(i,x,a,Q); W=R*p;
+  vec3 du=part(i,m+h,a,O2)-part(i,m-h,a,O2), dv=part(i,m,a+.012,O2)-part(i,m,a-.012,O2), c=cross(du,dv);
+  N=R*(length(c)<1e-8?vec3(0.,0.,1.):normalize(c)); if(K==36&&i==1&&Q.z>.1599) N=R*rx(vec3(0.,0.,1.),-.42); G=vec2(x,g.y); I=i; H=p.y;
+  float k=1./(1.-W.z*.13); gl_Position=vec4(W.xy*scale*k+shift,-W.z*.2,1.);
+}
+#endif
+`;
 const FS = `#version 300 es
 precision highp float;
 in vec3 N; in vec3 W; in vec2 G; in float H; in vec3 Q; out vec4 o;
@@ -648,6 +800,7 @@ const float PI=3.14159265;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+#if SET==0
 void main(){
   float v=G.y*2.*PI;
   float e=clamp(G.x,0.,.99999);
@@ -739,8 +892,72 @@ void main(){
   if(K<23) c+=smoothstep(.28,.4,P)*(1.-smoothstep(.96,1.,P))*vec3(1.,.36,.05)*(.07+.035*sin(T*1.4))*(.5+.5*rim+.3*(1.-top));     // 在爐裡，被火光照著
   if(SA<1.){ c=mix(vec3(dot(c,vec3(.35,.5,.15))),c,SA); c*=1.06/(1.+.27*c); }          // 安靜的風格：彩度收一點，亮部不要爆掉
   o=vec4(pow(clamp(c,0.,1.),vec3(.92)),1.);
-}`;
-let U, big, small, ready = false;
+}
+#else
+flat in int I;
+vec3 cream(float n){ return vec3(1.,.95,.86)*(.97+.05*n); }
+vec3 strawberry(vec3 o){                                            // 草莓：籽排成菱格，蒂頭旁邊淡一點
+  vec2 s=vec2(atan(o.x,o.z)*1.75,o.y*3.6); s.x+=.5*mod(floor(s.y),2.); vec2 f=fract(s)-.5; float w=max(sqrt(max(1.-o.y*o.y*.6,0.)),.25);
+  return mix(mix(vec3(.84,.05,.07),vec3(.96,.26,.18),smoothstep(-.2,-1.2,o.y)),vec3(1.,.80,.36),(1.-smoothstep(.09,.17,length(f*vec2(w,.8))))*.9);
+}
+vec3 beans(vec2 p){ return mix(vec3(.24,.07,.05),vec3(.46,.16,.12),smoothstep(.35,.75,ns(p))); }
+void main(){
+  vec3 o3=Q; float an=atan(Q.x,Q.z), rh=length(Q.xz), P1=smoothstep(.86,.95,P), bake=smoothstep(.42,.80,P), gloss=1., bump=.10;
+  vec3 np3=Q*7.; float n=ns(np3.xz+np3.y*.7)*.55+ns(np3.xy*2.1+4.)*.3+ns(np3.zy*4.7+9.)*.15;
+  vec3 raw=vec3(.95,.82,.58), ck=vec3(.90,.58,.22), nn=normalize(N); float top=smoothstep(.1,.8,(nn.y)), glow=0., oven=1.;
+  vec3 gold=mix(vec3(.99,.76,.36),vec3(.80,.42,.12),clamp(n*.9+.1,0.,1.));
+  if(K==25){ float cr=(1.-smoothstep(.095,.11,abs(Q.y)))*smoothstep(.87,.9,P); ck=mix(vec3(.86,.48,.15),vec3(.60,.26,.07),clamp(n*.7+.35*smoothstep(0.,.45,Q.y),0.,1.)); gloss=1.7;      // 表皮發亮，撒芝麻
+    vec2 c=vec2(an*6.4,rh*9.), ce=floor(c), f=fract(c)-.5; float h=h2(ce+2.), t=h*19.; f=mat2(cos(t),sin(t),-sin(t),cos(t))*f; float se=step(.42,h)*(1.-smoothstep(.8,1.,length(f*vec2(4.2,7.5))))*smoothstep(.24,.32,Q.y)*smoothstep(.62,.8,P);
+    ck=mix(ck,h>.72?vec3(.14,.10,.08):vec3(1.,.92,.70),se); ck=mix(ck,cream(n),cr); raw=mix(raw,ck,max(cr,se)); gloss=mix(gloss,.6,max(cr,se)); }
+  if(K==26){ ck=gold; if(I==0) ck=mix(ck,vec3(1.,.87,.60),smoothstep(-.35,-.15,Q.y)*.8); if(I==2) ck=mix(vec3(1.,.87,.60),mix(gold,vec3(.72,.34,.09),top*.5),smoothstep(.06,.24,Q.y)); bump=.22;
+    if(I==1){ float j=smoothstep(.45,.55,ns(vec2(an*3.,Q.y*6.+1.))); raw=ck=mix(cream(n),vec3(.72,.04,.10),j); gloss=.6+1.6*j; bump=.03; } }
+  if(K==27){ ck=mix(gold,vec3(.66,.30,.08),smoothstep(.55,.9,n)*.7); bump=.20; if(I==1){ raw=ck=cream(n); gloss=.6; bump=.02; }
+    if(I==2){ float su=P1*smoothstep(.35,.9,nn.y+n*.5-.1); ck=mix(ck,vec3(1.,.98,.95),su*.85); gloss=1.-.6*su; } }
+  if(K==28){ float ph=atan(Q.x,Q.z+1.25), rb=abs(sin(ph*17.)); ck=mix(vec3(1.,.80,.40),vec3(.84,.46,.14),clamp(n*.5+.55*(1.-rb)+.5*smoothstep(.65,1.,length(Q.xz*vec2(1.35,1.))),0.,1.)); ck=mix(vec3(.80,.42,.12),ck,smoothstep(-.1,.05,Q.y)); bump=.07; }
+  if(K==29){ if(I==0){ float ch=step(Q.y,-.25)*step(rh,.468)*step(.5,nn.y); ck=raw=mix(mix(vec3(.96,.93,.88),IC,(1.-smoothstep(.10,.12,abs(Q.y+.62)))*.85),vec3(.24,.10,.05),ch); gloss=1.6; bump=0.; }
+    else { ck=mix(vec3(.93,.60,.22),vec3(.66,.32,.09),clamp(n*.8+.4*(1.-smoothstep(.12,.17,rh)),0.,1.)); float su=step(.60,h2(floor(vec2(an*16.,Q.y*42.))))*P1; ck=mix(ck,vec3(1.,.96,.88),su*.75); bump=.15; } }
+  if(K==30){ if(I==0){ float end=smoothstep(1.070,1.076,abs(Q.y)), sp=abs(fract(rh*3.1-atan(Q.x,Q.z*sign(Q.y))/(2.*PI))-.5)*2., cm=max(smoothstep(.58,.68,sp),1.-smoothstep(.09,.11,rh)); cm*=1.-smoothstep(.57,.60,rh);
+      vec3 sk=mix(vec3(.93,.62,.27),vec3(.76,.42,.14),n); ck=mix(sk,mix(mix(vec3(1.,.85,.48),vec3(.95,.74,.36),n),cream(n),cm*smoothstep(.6,.75,P)),end); raw=mix(raw,mix(raw,cream(n),cm),end);
+      float su=P1*smoothstep(.48,.6,Q.x+.14*ns(vec2(Q.y*4.,Q.z*6.)))*(1.-end); ck=mix(ck,cream(n),su); bump=.10; gloss=.5; } else { ck=raw=strawberry(Q); gloss=1.7; bump=.02; } }
+  if(K==31){ oven=0.; float y=(Q.y+.44)/.086, ly=smoothstep(.46,.58,fract(y+.12*ns(vec2(an*6.,y*.3)))), tp=smoothstep(.6,.9,nn.y); ck=mix(mix(vec3(.66,.74,.34),vec3(.50,.60,.22),n),vec3(1.,.97,.86),ly); ck=mix(ck,mix(vec3(.38,.53,.13),vec3(.50,.64,.20),ns(Q.xz*26.)),tp*mix(.55,1.,P1)); raw=ck; gloss=.35; bump=.05; }
+  if(K==32){ oven=0.; if(I==0){ float y=Q.y+.50, tp=smoothstep(.6,.9,nn.y), lf=max(smoothstep(.07,.09,y)*(1.-smoothstep(.27,.29,y)),smoothstep(.50,.52,y)*(1.-smoothstep(.70,.72,y))), f=abs(fract((abs(nn.x)>abs(nn.z)?Q.z:Q.x)*3.2)-.5)*2.;
+      ck=mix(vec3(1.,.94,.80),mix(vec3(.80,.52,.25),vec3(.46,.23,.09),clamp(smoothstep(.65,1.,f)+n*.5,0.,1.)),lf*(1.-.9*smoothstep(.9,.99,f))); ck=mix(ck,mix(vec3(.25,.11,.05),vec3(.42,.22,.11),ns(Q.xz*30.)*.7+ns(Q.xz*5.)*.3),tp*smoothstep(.80,.90,P)); gloss=.35; }
+    else { ck=mix(vec3(.20,.56,.20),vec3(.44,.76,.32),1.-smoothstep(.02,.06,abs(Q.x))); gloss=1.; } raw=ck; bump=.05; }
+  if(K==33){ if(I==0){ float cu=smoothstep(.5,.9,nn.y)*(1.-smoothstep(.86,.89,rh)); ck=mix(gold,vec3(1.,.80,.30),cu*smoothstep(.5,.6,P)); gloss=1.+cu; }
+    else { bool o=I<7&&I%2==0; oven=0.; ck=I<7?(o?mix(vec3(1.,.45,.04),vec3(1.,.62,.16),smoothstep(.75,1.,abs(sin(Q.x*9.)))):strawberry(Q)):mix(vec3(.13,.16,.38),vec3(.30,.34,.60),n*.8*smoothstep(-.3,.6,nn.y)); if(I==13) ck=strawberry(Q*vec3(1.,1.,1.)); raw=ck; gloss=2.; bump=.02; } }
+  if(K==34){ oven=0.; float y=Q.y; if(I==0){ float lv=mix(-.95,.1,smoothstep(0.,.42,P)), w=.03*sin(an*5.)+.02*sin(an*9.); ck=vec3(.80,.89,.92); vec3 c=y+w<-.68?vec3(.80,.10,.16):y+w<-.46?cream(n):y+w<-.24?mix(vec3(.86,.56,.20),vec3(.52,.27,.08),ns(vec2(an*9.,y*24.))):y+w<-.10?vec3(.96,.62,.68):cream(n);
+      ck=mix(ck,c,step(-.90,y)*step(y+w,lv)*.92); gloss=2.6; bump=0.; } else if(I==4){ ck=vec3(.80,.03,.09); gloss=2.4; bump=0.; }
+    else if(I>4){ ck=mix(vec3(.90,.62,.28),vec3(.62,.34,.11),smoothstep(.3,.7,fract(Q.y*7.+an*.32))); if(I==6) ck=mix(vec3(.93,.70,.36),vec3(.26,.11,.05),step(.35,Q.y)); } else { ck=I==1?vec3(.98,.66,.70):I==2?vec3(.72,.80,.44):vec3(1.,.93,.76); ck*=.92+.12*n; if(I==3) ck=mix(ck,vec3(.28,.11,.05),smoothstep(.30,.34,y+.22*sin(an*4.)+.10*sin(an*7.))*P1); gloss=.8; bump=.22; } raw=ck; }
+  if(K==35){ oven=0.; if(I==0){ float pp=step(Q.y,-.30+.42*Q.x), sp=smoothstep(.58,.70,ns(vec2(an*4.,Q.y*6.))); ck=mix(vec3(1.,.83,.48),vec3(.80,.48,.17),sp*.8+.15*n); ck*=1.-.28*(1.-smoothstep(.0,.05,abs(Q.x*.9+.16-.28*(Q.y+.6))))*step(0.,Q.z);
+      vec3 pa=mix(vec3(.99,.96,.90),IC,step(.5,fract((Q.y-an*.16)*4.5))*.8); ck=mix(ck,pa,pp); gloss=.5; bump=.05*(1.-pp); } else if(I==1){ ck=cream(n); gloss=.6; bump=.01; } else if(I<5){ ck=strawberry(Q); gloss=1.8; bump=.02; }
+    else if(I==5){ ck=mix(vec3(1.,.93,.66),vec3(.93,.76,.36),smoothstep(.165,.20,rh)); ck=mix(ck,vec3(.42,.26,.12),(1.-smoothstep(.012,.022,length(vec2(rh-.055,abs(fract(an*.955)-.5)*.06))))); } else ck=mix(vec3(.93,.70,.36),vec3(.26,.11,.05),step(.3,Q.y)); raw=ck; }
+  if(K==36){ float sd=1.-smoothstep(.15,.5,abs(nn.y)); ck=mix(vec3(.90,.56,.20),vec3(.68,.34,.09),clamp(n*.9,0.,1.)); float rg=smoothstep(.58,.62,rh)*(1.-smoothstep(.66,.70,rh)); ck*=1.-.10*rg; ck=mix(ck,vec3(1.,.84,.50),(1.-smoothstep(.05,.12,abs(Q.y)))*step(.79,rh)); bump=.08;
+    if(I==1){ float c=step(.159,Q.z)*smoothstep(.95,.96,P), fi=(1.-smoothstep(.66,.69,abs(Q.x)))*(1.-smoothstep(.19,.22,abs(Q.y))); ck=mix(ck,mix(vec3(1.,.86,.55),beans(Q.xy*13.),fi),c); gloss=1.-.2*c; raw=mix(raw,ck,c); } }
+  if(K==37){ float e=rh/.96; ck=mix(vec3(.66,.31,.09),vec3(.54,.22,.05),n); ck=mix(ck,vec3(1.,.82,.46),smoothstep(.84,.97,e+.03*n)); gloss=1.1; bump=.05; if(I==1){ ck=raw=beans(vec2(an*9.,Q.y*16.)); gloss=1.6; bump=.3; } }
+  if(K==38){ oven=0.; if(I==2){ ck=strawberry(Q); gloss=1.8; bump=.02; } else { ck=mix(vec3(1.,.86,.87),vec3(1.,.96,.94),n); gloss=.45; bump=.05; if(I==1){ float c=step(.0195,Q.z)*smoothstep(.915,.93,P); vec2 p=Q.xy-vec2(0.,.06); float sb=length(p*vec2(1.,.80+.5*p.y)), bn=length(p*vec2(.86,1.02));
+      vec3 s=mix(mix(vec3(1.,.88,.84),vec3(.97,.40,.36),smoothstep(.02,.15,sb)),vec3(.86,.07,.10),smoothstep(.17,.24,sb)); vec3 f=mix(mix(s,beans(Q.xy*20.),smoothstep(.245,.255,sb)),vec3(1.,.90,.90),smoothstep(.40,.415,bn)); ck=mix(ck,f,c); gloss+=.5*c; } } raw=ck; }
+  if(K==39){ oven=0.; if(I==0){ ck=vec3(.84,.64,.36); gloss=.4; } else { ck=mix(vec3(.80,.04,.05),vec3(.95,.16,.09),n*.7); ck=mix(ck,vec3(.50,.22,.07),1.-smoothstep(.10,.20,rh)); ck=mix(ck,vec3(1.,.86,.60),.20*P1*pow(1.-max(nn.z,0.),2.)); gloss=mix(.7,3.2,P1); } raw=ck; bump=.02; }
+  if(K==40){ oven=0.; if(I==0){ ck=mix(vec3(1.,.97,.92),IC,step(.5,fract(Q.y*4.+an*.16))*.7); bump=0.; } else { float t=smoothstep(-.2,1.1,H+.35*n-.1); ck=mix(vec3(.62,.84,1.),vec3(1.,.66,.80),t); ck*=.90+.16*ns(vec2(an*5.+Q.y*9.,Q.y*22.)); ck=mix(ck,vec3(1.),.12); bump=.42; } raw=ck; gloss=.15; }
+  if(K==41){ oven=0.; if(I==0){ float s=fract(rh*2.3-atan(Q.x,Q.z)/(2.*PI)), w=fract(s*3.); vec3 c=s<.333?IC:s<.667?vec3(1.,.97,.92):mix(IC,vec3(1.,.78,.25),.75); ck=mix(c,c*.82,smoothstep(.86,1.,w)+1.-smoothstep(0.,.10,w)); gloss=2.6; } else if(I==1) ck=vec3(1.,.97,.92); else { ck=mix(IC,vec3(.85,.10,.18),.45)*(.86+.2*smoothstep(-.8,.8,sin(Q.x*9.))); gloss=1.; } raw=ck; bump=.0; }
+  if(K==42){ if(I==0){ float tp=smoothstep(.55,.9,nn.y), cr=abs(ns(Q.xz*4.+2.)-.5)+.5*abs(ns(Q.xz*9.)-.5); raw=vec3(.36,.18,.09); ck=mix(vec3(.20,.085,.04)*(.75+.6*n),mix(vec3(.15,.06,.03),mix(vec3(.45,.23,.12),vec3(.36,.17,.08),n),smoothstep(.02,.09,cr)),tp); gloss=.5+tp*.8; bump=.25; }
+    else if(I==1){ ck=vec3(1.,.93,.76)*(.93+.1*n); float ed=.34+.24*sin(an*4.)+.12*sin(an*7.+1.)+1.2*(1.-smoothstep(.92,.98,P)), sa=smoothstep(ed-.03,ed+.03,Q.y); raw=ck=mix(ck,vec3(.25,.10,.04),sa); gloss=.7+1.8*sa; bump=.2*(1.-sa); } else { raw=ck=mix(vec3(.86,.60,.32),vec3(.52,.29,.11),n); bump=.3; } }
+  if(K==43){ oven=0.; if(I%2==1){ ck=vec3(.90,.72,.45)*(.92+.1*n); gloss=.3; } else { ck=I==0?vec3(.98,.52,.58):vec3(1.,.93,.78); float sp=smoothstep(.66,.72,ns(Q.xy*8.+float(I)*3.)); ck=mix(ck,I==0?vec3(.82,.08,.14):vec3(.93,.66,.70),sp*.8); gloss=1.3;
+      if(I==0){ float ed=.30+.05*sin(Q.x*11.)+1.2*(1.-P1), c=smoothstep(ed-.015,ed+.015,Q.y); vec2 k=Q.xy*13., ce=floor(k); float h=h2(ce); ck=mix(ck,mix(vec3(.25,.10,.045),vec3(.90,.68,.38),step(.66,h)*(1.-smoothstep(.20,.30,length(fract(k)-.5)))),c); gloss+=.9*c; } } raw=ck; bump=.05; }
+  if(K==44){ if(I<2){ float y0=I==0?-.04:.50, r0=I==0?1.:.62, ed=y0-.17+.07*sin(an*(I==0?9.:7.))+.04*sin(an*(I==0?17.:13.)+1.)+1.2*(1.-smoothstep(.86,.95,P)), dr=max(smoothstep(ed-.012,ed+.012,Q.y),0.); vec3 wh=cream(n); ck=mix(gold,wh,smoothstep(.72,.84,P)); ck=mix(ck,IC,dr);
+      float pearl=I==0?-.60:.07, pn=I==0?26.:18., pa=(fract(an/(2.*PI)*pn)-.5)*2.*PI*r0/pn; ck=mix(ck,S1,(1.-smoothstep(.045,.055,length(vec2(pa,Q.y-pearl))))*P1);
+      vec2 c=Q.xz*9., ce=floor(c), f=fract(c)-.5; float h=h2(ce+float(I)*5.); ck=mix(ck,h<.4?S1:h<.7?S2:S3,step(h,.85)*(1.-smoothstep(.14,.18,length(f)))*smoothstep(.8,.95,nn.y)*smoothstep(.93,.97,P)*(I==0?smoothstep(.64,.68,rh):1.)); gloss=.7+.9*dr; bump=.03; }
+    else if(I<7){ raw=ck=mix(vec3(1.,.97,.92),I%2==0?S2:S3,step(.5,fract(Q.y*9.+an*.16))); bump=0.; } else { raw=ck=mix(vec3(1.,.55,.10),vec3(1.,.95,.55),smoothstep(.4,-.6,Q.y)); glow=1.; } }
+  float b=oven>0.?clamp(bake*1.25-.3*(1.-n)*(1.-bake),0.,1.):1.; vec3 col=mix(raw,ck,b);
+  nn=normalize(nn+(vec3(ns(np3.xy*3.),ns(np3.yz*3.+9.),ns(np3.zx*3.+21.))-.5)*bump);
+  vec3 L=normalize(vec3(-.45,.85,.65)); float dif=max(dot(nn,L),0.), wrap=dot(nn,L)*.5+.5, sp=pow(max(dot(nn,normalize(L+vec3(0.,0.,1.))),0.),38.)*(.12+.42*b)*gloss*GL, rim=pow(1.-max(nn.z,0.),3.);
+  vec3 c=col*(dif*mix(.66,.92,b)+wrap*.34)+col*AM*.34+col*vec3(.20,.10,.04)*(1.-dif)+vec3(1.,.93,.75)*sp; c+=rim*RM*.35*(K==40?.5:1.);
+  c+=oven*smoothstep(.28,.4,P)*(1.-smoothstep(.96,1.,P))*vec3(1.,.36,.05)*(.07+.035*sin(T*1.4))*(.5+.5*rim); c=mix(c,ck*1.08,glow);
+  if(SA<1.){ c=mix(vec3(dot(c,vec3(.35,.5,.15))),c,SA); c*=1.06/(1.+.27*c); }
+  o=vec4(pow(clamp(c,0.,1.),vec3(.92)),1.);
+}
+#endif
+`;
+let U, big = [], small = [], ready = false, iconLook = '', iconZoom = 1;
 function mesh(A, B) {
   const vtx = new Float32Array((A + 1) * (B + 1) * 2), idx = new Uint32Array(A * B * 6), vao = gl.createVertexArray();
   let i = 0;
@@ -761,19 +978,27 @@ function ringPos(i) {
   const a = i / 10 * 2 * Math.PI, tall = stage.innerWidth / stage.innerHeight < .8;
   return [Math.sin(a) * (tall ? .70 : .78), Math.cos(a) * (tall ? .58 : .74)];
 }
-function setup() {
-  const pr = gl.createProgram();
-  for (const [k, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
-    const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
-    gl.attachShader(pr, s);
-  }
-  gl.bindAttribLocation(pr, 0, 'g'); gl.linkProgram(pr); gl.useProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(pr));
-  big = mesh(900, 128); small = mesh(540, 52);
-  gl.enable(gl.DEPTH_TEST);
-  U = {}; for (const n of ['R', 'scale', 'shift', 'P', 'T', 'K', 'SA', 'GL', 'AM', 'RM', 'IC', 'S1', 'S2', 'S3']) U[n] = gl.getUniformLocation(pr, n);
-  ready = true;
+/* 兩組畫法：前 25 種各是一整張曲面，後面的由零件組成。先送去背景編譯，第一次用到時再收成果，才不會卡一下 */
+const SOLO = 25; let jobs = [], kits = [], kit = 0;
+const compile = n => jobs[n] ||= (() => {
+  const pr = gl.createProgram(), sh = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].map(([k, src]) => {
+    const s = gl.createShader(k); gl.shaderSource(s, src.replace('300 es\n', `300 es\n#define SET ${n}\n`)); gl.compileShader(s); gl.attachShader(pr, s); return s;
+  });
+  gl.bindAttribLocation(pr, 0, 'g'); gl.linkProgram(pr); return {pr, sh};
+})();
+function makeKit(n) {
+  const {pr, sh} = compile(n), U = {pr};
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) console.error(...sh.map(s => gl.getShaderInfoLog(s)), gl.getProgramInfoLog(pr));
+  for (const n of ['R', 'scale', 'shift', 'P', 'T', 'K', 'SA', 'GL', 'AM', 'RM', 'IC', 'S1', 'S2', 'S3']) U[n] = gl.getUniformLocation(pr, n);
+  big[n] = n ? mesh(600, 200) : mesh(900, 128); small[n] = n ? mesh(360, 100) : mesh(540, 52); return U;
+}
+function setup() { jobs = []; kits = []; big = []; small = []; gl.enable(gl.DEPTH_TEST); iconLook = ''; ready = true; setTimeout(() => { compile(0); compile(1); }, 800); }
+/* 準備畫第 k 種甜點，烤到 p */
+function plate(k, p, t, day) {
+  kit = k < SOLO ? 0 : 1; U = kits[kit] ||= makeKit(kit); gl.useProgram(U.pr);
+  const dots = L.bits ? [rgb(L.bits[0]), rgb(L.bits[1]), rgb(L.bits[0])] : [[1, .95, .7], [1, .82, .15], [.25, .45, 1]];
+  gl.uniform1f(U.T, t); gl.uniform1f(U.SA, L.sat); gl.uniform1f(U.GL, L.gloss); gl.uniform1i(U.K, k); gl.uniform1f(U.P, p);
+  for (const [u, v] of [['AM', L.amb[day]], ['RM', L.rim[day]], ['IC', icing()], ['S1', dots[0]], ['S2', dots[1]], ['S3', dots[2]]]) gl.uniform3fv(U[u], v);
 }
 if (gl) {
   setup();
@@ -794,7 +1019,7 @@ for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => dra
 
 let last = 0;
 let turn = 0;
-const ICON = 128; let iconLook = '', iconZoom = 1;
+const ICON = 128;
 function loop(id = ++turn) { stage.requestAnimationFrame(() => { if (id === turn) { loop(id); draw(performance.now()); } }); }      // 用甜點所在視窗的節奏畫，原本的分頁藏起來也不會停
 function draw(now) {
   tick(); listen(now);
@@ -827,11 +1052,7 @@ function draw(now) {
   const size = (tall ? .56 * asp : stage === window ? Math.min(.60, .42 * asp) : Math.min(.80, .66 * asp) / Math.max(1, BREADS[bread].wide * 1.14)) * (stage === window ? L.size : 1) * pop, mini = tall ? .20 * asp : Math.min(.155, .125 * asp);
   const ground = stage !== window ? .08 : (tall ? .22 : .27) + L.y, home = ground + k * .012 * L.move * Math.sin(t * .8) + live.hop, mid = tall || stage !== window ? 0 : L.x;
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.uniform1f(U.T, t); gl.uniform1f(U.SA, L.sat); gl.uniform1f(U.GL, L.gloss);
-  const day = done || sunny ? 1 : 0, dots = L.bits ? [rgb(L.bits[0]), rgb(L.bits[1]), rgb(L.bits[0])] : [[1, .95, .7], [1, .82, .15], [.25, .45, 1]];
-  for (const [u, v] of [['AM', L.amb[day]], ['RM', L.rim[day]], ['IC', icing()], ['S1', dots[0]], ['S2', dots[1]], ['S3', dots[2]]]) gl.uniform3fv(U[u], v);
-  const zoom = BREADS[bread].zoom; gl.uniform1i(U.K, bread);
-  gl.uniform1f(U.P, q.has('p') ? +q.get('p') : progress());
+  const day = done || sunny ? 1 : 0, zoom = BREADS[bread].zoom, baked = q.has('p') ? +q.get('p') : progress(); plate(bread, baked, t, day);
   const one = (m, a, b, sz, x, y, roll = 0, sq = 0) => {                    // roll：側傾；sq：壓扁（正）或拉長（負）
     a += BREADS[bread].turn || 0; b += BREADS[bread].tilt || 0;                      // 吐司轉個角度，看得到切面
     const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cr = Math.cos(roll), sr = Math.sin(roll);
@@ -839,18 +1060,18 @@ function draw(now) {
     for (let c = 0; c < 9; c += 3) { const u = M[c], v = M[c + 1]; M[c] = cr * u - sr * v; M[c + 1] = sr * u + cr * v; }
     gl.uniformMatrix3fv(U.R, false, M); sz *= zoom * iconZoom;
     gl.uniform2f(U.scale, sz / asp * (1 + sq * .7), sz * (1 - sq)); gl.uniform2f(U.shift, x, y - sq * sz * .45);
-    gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+    gl.bindVertexArray(m[kit].vao); gl.drawElements(gl.TRIANGLES, m[kit].n, gl.UNSIGNED_INT, 0);
   };
   if (!$('panel').hidden && $('room').classList.contains('on') && iconLook !== look + day) {      // 圖示就是甜點本人：用同一套畫法畫小張的，換風格時重畫
     const keep = bread, H = Math.ceil(ICON * Math.max(1, 1 / asp)), W = Math.round(H * asp); iconLook = look + day;
     if (W <= w && H <= h) for (bread = 0; bread < BREADS.length; bread++) {
-      gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.K, bread); gl.uniform1f(U.P, 1); gl.uniform3fv(U.IC, icing());
+      gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); plate(bread, 1, t, day);
       const B = BREADS[bread], c = $('breads').querySelector(`[data-v="${bread}"]`).firstChild.getContext('2d');
       iconZoom = 1 / zoom * B.zoom; one(small, -.25, .98, .63 / Math.max(.72, B.wide) * ICON / H, 0, 0);
       c.clearRect(0, 0, ICON, ICON); c.drawImage(cv, (W - ICON) / 2, h - (H + ICON) / 2, ICON, ICON, 0, 0, ICON, ICON);
     }
     bread = keep; iconZoom = 1; gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniform1i(U.K, bread); gl.uniform1f(U.P, q.has('p') ? +q.get('p') : progress()); gl.uniform3fv(U.IC, icing());
+    plate(bread, baked, t, day);
   }
   if (finalN) {
     const u = Math.min(1, (now - beatAt) / 1000), hit = Math.exp(-u * 6);
@@ -916,7 +1137,27 @@ const CRUMBS = [                                   // 照 BREADS 的順序：[�
   [['shard', .7, ['#c9731f', '#e0a04a']], ['dust', .3, ['#5a1a14', '#7a2a20']]],
   [['sugar', .5, ['#fffdf5', '#fff0e0']], ['rod', .5, ['#d92a2a', '#3a9a50', '#b8742a']]],
   [['dust', .5, ['#f79fab', '#fff6e8', '#9cc060']], ['lump', .5, ['#f9b5bf', '#fffaf0', '#b0cf78']]],
-  [['rod', .6, ['#ef4068', '#40a0e8', '#ffb926']], ['drop', .4, ['#fff6e0', '#fffaf0']]]
+  [['rod', .6, ['#ef4068', '#40a0e8', '#ffb926']], ['drop', .4, ['#fff6e0', '#fffaf0']]],
+  [['rod', .5, ['#fff0c0', '#2a1a12', '#ffe0a0']], ['lump', .5, ['#b86a24', '#8a4514', '#d99040']]],
+  [['lump', .7, ['#f0c070', '#d9964a', '#fff0d0']], ['drop', .3, ['#b81432', '#d92a48']]],
+  [['shard', .5, ['#d9964a', '#b8742a']], ['dust', .5, ['#fffdf8', '#fff3dc']]],
+  [['lump', .7, ['#f0bd6a', '#d98d36', '#b8692a']], ['dust', .3, ['#fff6e0', '#ffe8b8']]],
+  [['sugar', .7, ['#fffdf5', '#e0a868', '#fff0d0']], ['drop', .3, ['#3a170a', '#5a2a14']]],
+  [['cube', .6, ['#ffdc8a', '#f5c870']], ['dust', .4, ['#fffaf0', '#fff0e0']]],
+  [['dust', .6, ['#6f8c2a', '#8aa63c', '#55701c']], ['flake', .4, ['#a8bf58', '#f5f2d8']]],
+  [['dust', .7, ['#4a2412', '#6b3a20', '#351809']], ['cube', .3, ['#fff3dc', '#c98a4a']]],
+  [['berry', .5, ['#e8292b', '#f2504a']], ['dust', .5, ['#2f3a78', '#ff9a2e', '#4a5596']]],
+  [['drop', .5, ['#ffb3bd', '#fff3dc', '#4a1f0d']], ['rod', .5, ['#d98d36', '#ff6b9d', '#c2cf7a']]],
+  [['berry', .5, ['#e8292b', '#f2504a']], ['flake', .5, ['#ffd98a', '#f0bd6a']]],
+  [['lump', .6, ['#5a1a14', '#7a2a20', '#40100c']], ['flake', .4, ['#e0a04a', '#ffd98a']]],
+  [['lump', .6, ['#5a1a14', '#7a2a20']], ['cube', .4, ['#ffd98a', '#a8571a']]],
+  [['dust', .6, ['#fffaf5', '#ffe6e6']], ['berry', .4, ['#e8292b', '#f2504a']]],
+  [['shard', .7, ['#ffb08a', '#ffd0a0', '#e8402a']], ['sugar', .3, ['#fff6e6', '#ffe0b8']]],
+  [['dust', .5, ['#ffc0da', '#b8e0ff', '#ffffff']], ['lump', .5, ['#ffcfe2', '#cfe8ff']]],
+  [['shard', .5, ['#ff6b9d', '#fff6e8', '#ffcf4d']], ['sugar', .5, ['#fffdf5', '#ffd3e2']]],
+  [['lump', .6, ['#3a170a', '#5a2a14', '#24100a']], ['drop', .4, ['#fff3d6', '#fff8e6']]],
+  [['shard', .5, ['#4a1f0d', '#6a3016']], ['drop', .5, ['#ff8a98', '#fff0d0']]],
+  [['rod', .6, ['#ff6b9d', '#ffcf4d', '#39b8ff', '#58c96b']], ['dust', .4, ['#fffaf0', '#ffe08a']]]
 ];
 function burst(x, y, n, power) {
   if (calm) return;
@@ -1738,19 +1979,28 @@ function groove(now) {
 }
 function setBread(i) {
   if (i === bread) return;
-  bread = i; localStorage.bread = bread; breadAt = performance.now(); breadLabel(); if (!tourAt) showTour(0);
+  bread = i; localStorage.bread = bread; breadAt = performance.now(); breadLabel(); if ($('breads').children[i].hidden) showShelf(shelfOf(i)); if (!tourAt) showTour(0);
   if (!finalN) burst(stage.innerWidth / 2, stage.innerHeight * .36, 26, .45);
   if (done) $('layer').textContent = BREADS[bread].out;
 }
 const breadLabel = () => { pick('breads', String(bread)); $('breadName').textContent = BREADS[bread].name;
   const on = pins.includes(bread); $('pin').setAttribute('aria-pressed', on); $('pin').textContent = on ? '已釘選' : '釘選'; for (const b of $('breads').children) b.classList.toggle('pinned', pins.includes(+b.dataset.v)); };
-/* 釘選常用的：下次打開設定會排在最前面；釘了兩種以上，「換甜點」就只在裡面輪流 */
+/* 釘選常用的：下次打開設定會先看到它們；釘了兩種以上，「換甜點」就只在裡面輪流 */
 let pins = []; try { pins = JSON.parse(localStorage.pins).filter(i => BREADS[i]); } catch {}
 function togglePin() {
   pins = pins.includes(bread) ? pins.filter(i => i !== bread) : [...pins, bread]; localStorage.pins = JSON.stringify(pins); breadLabel();
   note(pins.length > 1 ? `「換甜點」會在釘選的 ${pins.length} 種裡輪流` : pins.length ? '再釘一種，「換甜點」就只在釘選的裡面輪流' : '沒有釘選，「換甜點」會輪流換全部');
 }
-const sortBreads = () => $('breads').append(...[...$('breads').children].sort((a, b) => { const k = c => { const v = +c.dataset.v, i = pins.indexOf(v); return i < 0 ? 99 + v : i; }; return k(a) - k(b); }));
+/* 甜點櫃：釘選的一頁，其他照種類分三頁；每頁最多四排，面板高度不變 */
+const SHELF = {cake: [6, 7, 8, 9, 10, 12, 17, 18, 19, 30, 31, 32, 33, 42, 44], snack: [13, 20, 21, 23, 24, 34, 35, 36, 37, 38, 39, 40, 41, 43]};
+const shelfOf = i => Object.keys(SHELF).find(k => SHELF[k].includes(i)) || 'bake'; let shelf = '';
+function showShelf(v) {
+  shelf = v; pick('shelves', v); let n = 0;
+  for (const c of $('breads').children) { const i = +c.dataset.v; c.hidden = v === 'pin' ? !pins.includes(i) : shelfOf(i) !== v; n += !c.hidden; }
+  $('breads').classList.toggle('none', !n);
+}
+/* 打開設定時：有釘選就先看釘選，不然翻到現在這種甜點那一頁 */
+const openShelf = () => showShelf(pins.includes(bread) ? 'pin' : shelfOf(bread));
 function nextBread() {
   const list = pins.length > 1 ? pins : BREADS.map((_, i) => i); setBread(list[(list.indexOf(bread) + 1) % list.length]);
   $('bread').textContent = BREADS[bread].name; clearTimeout(nextBread.t); nextBread.t = setTimeout(() => $('bread').textContent = '換甜點', 1800);
@@ -1913,13 +2163,14 @@ $('setForm').onsubmit = e => { e.preventDefault(); showSet(); if ($('go').disabl
 const backOut = () => { dlg.close(); if (fromPanel) panel(true); };
 $('cancel').onclick = backOut;
 dlg.addEventListener('cancel', e => { e.preventDefault(); backOut(); });      // 按 Esc 也一樣
-function panel(open = $('panel').hidden) { if (open && $('panel').hidden) sortBreads(); $('panel').hidden = !open; $('more').setAttribute('aria-expanded', open); wake(); }
+function panel(open = $('panel').hidden) { if (open && $('panel').hidden) openShelf(); $('panel').hidden = !open; $('more').setAttribute('aria-expanded', open); wake(); }
 $('ears').onclick = e => { const v = e.target.dataset.v; if (v === undefined || v === (mic?.kind || '')) return; v ? flipEar(v) : closeMic(); };
 $('moods').onclick = e => { if (e.target.dataset.v !== undefined) setMood(e.target.dataset.v); };
 $('jumps').onclick = e => { if (e.target.dataset.v !== undefined) setJumps(e.target.dataset.v); };
 $('leads').onclick = e => { if (e.target.dataset.tap !== undefined) return tapBeat(e.timeStamp); const v = e.target.dataset.v; if (v !== undefined) setLead(+v && mic ? leadAt() + +v : 0); };
 const setTab = v => { pick('tabs', v); for (const id of ['pal', 'time', 'room', 'music']) $(id).classList.toggle('on', id === v); };
 $('tabs').onclick = e => { if (e.target.dataset.v) setTab(e.target.dataset.v); };
+$('shelves').onclick = e => { if (e.target.dataset.v) showShelf(e.target.dataset.v); };
 $('breads').onclick = e => { if (e.target.dataset.v) setBread(+e.target.dataset.v); };
 $('looks').onclick = e => { const b = e.target.closest('button'); if (b) chooseLook(b.dataset.v); };
 $('views').onclick = e => { if (e.target.dataset.v) setView(e.target.dataset.v); };
