@@ -61,10 +61,10 @@ body.final #note{opacity:0}
 #panel[hidden],body.final #panel{display:none}
 #panel h2{margin:0 0 8px;font-size:15px;line-height:1.4}
 #bpm,#leadNow,#deaf{float:right;font-variant-numeric:tabular-nums}
-#panel .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-bottom:18px;border-radius:16px;background:#1b3fd61c}
+#panel .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-bottom:18px;border-radius:16px;background:color-mix(in srgb,var(--blue) 11%,transparent)}
 #moods{grid-auto-flow:row!important;grid-template-columns:repeat(5,1fr)}
 #panel button{height:42px;padding:0;border:0;border-radius:12px;font:inherit;font-size:16px;white-space:nowrap;color:var(--blue);background:none;cursor:pointer}
-#panel button:hover{background:#1b3fd61c}
+#panel button:hover{background:color-mix(in srgb,var(--blue) 11%,transparent)}
 #panel .seg button.guess{box-shadow:inset 0 0 0 2px var(--blue)}
 #panel .seg button[aria-pressed=true]{background:var(--blue);color:var(--ink)}
 #panel .row,#panel .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -86,13 +86,42 @@ body.final #note{opacity:0}
 #err{color:#b3261e;font-size:16px;min-height:1.5em;margin-top:10px}
 @media (max-width:900px){#tools{--w:min(84px,21vw);gap:6px}#tools button{font-size:15px}
 #tools,#dot{top:92px}#note,#snd:not(.urgent){top:124px}#panel{top:126px;right:50%;transform:translateX(50%)}}
-@media (max-height:760px){#panel{padding:12px 18px}#panel .seg{margin-bottom:7px;padding:3px}#panel h2{margin-bottom:2px;font-size:14px}#panel button{height:30px}}
-@media (max-height:530px){#panel{bottom:8px;overflow-y:auto}}
+@media (max-height:850px){#panel{padding:12px 18px}#panel .seg{margin-bottom:7px;padding:3px}#panel h2{margin-bottom:2px;font-size:14px}#panel button{height:30px}}
+@media (max-height:620px){#panel{bottom:8px;overflow-y:auto}}
+/* 風格：除了活力，其他四種都安靜一點。--blue 是深色，--butter 是淺色底，--ink 是深底上的字 */
+body[data-look=japan]{--blue:#46606b;--butter:#e4ece7;--ink:#f6f2e8;--accent:#e3a195;--digits:"KS Maru";--dw:.64em}
+body[data-look=plain]{--blue:#57504a;--butter:#f2eee5;--ink:#f0eadf;--accent:#a5484a;--digits:"KS Plain";--dw:.66em}
+body[data-look=wabi]{--blue:#332d28;--butter:#c9bdae;--ink:#dacfbf;--accent:#a8714d;--digits:"KS Mincho";--dw:.6em;--han:"KS Serif"}
+body[data-look=nordic]{--blue:#27404a;--butter:#eff0ec;--ink:#ecebe3;--accent:#d3a03c;--digits:"KS Jost";--dw:.58em}
+body.quiet{font-family:var(--han,"KS Soft"),"PingFang TC","Noto Sans TC",sans-serif;font-weight:500;transition-duration:1.2s}
+.quiet header{font-size:clamp(15px,1.35vw,26px);letter-spacing:.08em}
+.quiet #clock,.quiet #clock.big{font-family:var(--digits),system-ui,sans-serif;font-size:min(15vw,24vh);bottom:clamp(40px,10vh,110px)}
+.quiet #clock span,.quiet #clock.big span{width:var(--dw)}
+.quiet #clock span.c,.quiet #clock.big span.c{width:.34em;color:var(--accent)}
+.quiet #clock.final{font-size:min(44vh,48vw);bottom:7vh}
+.quiet #tools button,.done.quiet #tools button{background:color-mix(in srgb,currentColor 12%,var(--page));color:inherit}
+.quiet #tools button:hover,.done.quiet #tools button:hover{background:color-mix(in srgb,currentColor 22%,var(--page))}
+.quiet #tools button[aria-pressed=true],.quiet #tools button[aria-expanded=true],.done.quiet #tools button[aria-pressed=true],.done.quiet #tools button[aria-expanded=true]{background:var(--on);color:var(--page)}
+body{--page:var(--blue);--on:var(--ink)}
+body.done{--page:var(--butter);--on:var(--blue)}
+.quiet #dot,.done.quiet #dot{background:var(--accent)}
+.quiet #dlg,.quiet #panel{font-weight:500}
+#shade,#disc{position:fixed;left:0;top:0;pointer-events:none;display:none;border-radius:50%}
+.quiet:not(.final) #shade{display:block;background:radial-gradient(closest-side,#0006,#0003 45%,#0000)}
+.done.quiet:not(.final) #shade{background:radial-gradient(closest-side,#4a382859,#4a38282b 45%,#4a382800)}
+[data-look=nordic]:not(.final) #disc{display:block;background:color-mix(in srgb,var(--ink) 11%,var(--page));transition:background-color 1.2s}
+.done[data-look=nordic] #disc{background:color-mix(in srgb,var(--accent) 24%,var(--page))}
+body[data-look=wabi]::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.3;mix-blend-mode:soft-light;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='1000'%3E%3Cfilter id='a' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='6'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 2.4 0 0 0 -.7'/%3E%3C/filter%3E%3Crect width='1600' height='1000' filter='url(%23a)'/%3E%3C/svg%3E") center/cover}
+body[data-look=wabi]:not(.done)::before{opacity:.14}
+body[data-look=plain]:not(.done){--accent:#c9807c}
+@media (min-aspect-ratio:5/4){[data-look=wabi] #clock:not(.final){justify-content:flex-start;padding-left:clamp(18px,3vw,52px);bottom:clamp(18px,4.5vh,52px)}}
+@media (max-aspect-ratio:4/5){.quiet #clock:not(.final){bottom:20vh;font-size:min(19vw,24vh)}}
 body:not(.awake) #dough{cursor:none}
 @media (max-aspect-ratio:4/5){#clock:not(.final){bottom:15vh}}
 </style>
 </head>
 <body>
+<i id="disc" aria-hidden="true"></i><i id="shade" aria-hidden="true"></i>
 <canvas id="dough" aria-hidden="true"></canvas>
 <header><p id="line"></p><p id="layer"></p></header>
 <div id="clock" role="timer"></div>
@@ -116,6 +145,8 @@ body:not(.awake) #dough{cursor:none}
 <button id="full" title="全螢幕（F）">全螢幕</button>
 </div>
 <section id="panel" aria-label="設定" hidden>
+<h2>風格</h2>
+<div class="seg" id="looks" title="切換（P）"></div>
 <h2>聽哪裡的音樂<span id="deaf"></span></h2>
 <div class="seg" id="ears"><button data-v="">不聽</button><button data-v="sys" title="電腦正在播的聲音（C）">電腦</button><button data-v="mic" title="用麥克風聽現場（M）">現場</button></div>
 <h2>曲風</h2>
@@ -130,7 +161,7 @@ body:not(.awake) #dough{cursor:none}
 </section>
 <script>
 /* 要改倒數終點就改這裡，或在網址加 ?to=2026-12-31T22:00
-   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、S 設定、O 烤箱聲、K 倒數或時鐘、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、0 1 2 4 一小節跳幾下、↑↓ 靈敏度、←→ 延後或提早、空白鍵 跟拍（連按 8 下校正）、T 設定時間。倒數聲沒有開關，一定會響 */
+   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、S 設定、O 烤箱聲、K 倒數或時鐘、P 風格、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、0 1 2 4 一小節跳幾下、↑↓ 靈敏度、←→ 延後或提早、空白鍵 跟拍（連按 8 下校正）、T 設定時間。倒數聲沒有開關，一定會響 */
 const DEFAULT_TO = '2027-01-01T00:00:00+08:00';
 const BAKE_HOURS = 12;          // 終點前幾小時開始發酵
 
@@ -153,13 +184,30 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- 時鐘 ---------- */
 const HEAT = ['#d81f26', '#d3222f', '#c9243b', '#b92749', '#a52a5c', '#8e2e72', '#75328a', '#5a37a3', '#3f3bbd', '#1b3fd6']; // 1 → 10
+/* 風格。size：麵包多大，x、y：往右、往上挪多少，move：跳動幅度，crumbs：屑的量，sat、gloss：麵包的彩度與光澤，
+   icing、bits：甜甜圈的糖霜與糖粒，hot：最後 10 秒往哪個顏色變；amb、rim 是環境光與輪廓光，[深色底, 淺色底] */
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const LOOKS = {
+  pop: {name: '活力', size: 1, x: 0, y: 0, move: 1, crumbs: 1, sat: 1, gloss: 1, icing: [.98, .42, .60], amb: [[.30, .36, .72], [.80, .62, .30]], rim: [[.16, .28, .85], [.9, .65, .2]]},
+  japan: {name: '日系', size: .84, x: 0, y: .03, move: .6, crumbs: .5, sat: .76, gloss: .4, icing: rgb('#f0b9b4'), bits: ['#fffaf2', '#d98c86'], hot: '#c9796c', amb: [[.46, .52, .54], [.72, .74, .68]], rim: [[.34, .42, .44], [.60, .62, .55]]},
+  plain: {name: '無印', size: .72, x: 0, y: .03, move: .45, crumbs: .35, sat: .72, gloss: .25, icing: rgb('#f3e8d4'), bits: ['#c9a77c', '#8d6444'], hot: '#8c3a3c', amb: [[.50, .47, .43], [.72, .68, .61]], rim: [[.34, .31, .28], [.55, .52, .46]]},
+  wabi: {name: '侘寂', size: .80, x: .2, y: -.02, move: .4, crumbs: .35, sat: .62, gloss: .18, icing: rgb('#4b3a31'), bits: ['#cdbda6', '#8a6f59'], hot: '#8a4a2c', amb: [[.34, .29, .25], [.52, .46, .39]], rim: [[.22, .18, .15], [.40, .35, .29]]},
+  nordic: {name: '北歐', size: .78, x: 0, y: .03, move: .6, crumbs: .5, sat: .78, gloss: .35, icing: rgb('#8fa9b5'), bits: ['#f7f4ea', '#d3a03c'], hot: '#b5683a', amb: [[.38, .46, .52], [.68, .71, .72]], rim: [[.26, .36, .42], [.55, .60, .62]]}
+};
+let look = LOOKS[q.get('look') ?? localStorage.look] ? q.get('look') ?? localStorage.look : 'pop', L = LOOKS[look];
+function setLook(v) {
+  look = v; L = LOOKS[v]; document.body.dataset.look = v; document.body.classList.toggle('quiet', v !== 'pop');
+  if (finalN) document.body.style.backgroundColor = heatOf(finalN);
+  if (typeof pick === 'function') pick('looks', v);
+}
+const heatOf = n => L.hot ? `color-mix(in oklab, ${L.hot} ${(11 - n) * 10}%, var(--blue))` : HEAT[n - 1];
 /* 可以烤的東西。要加新的，在 shader 的 shape() 加一種造型。steps：發酵、膨脹、上色、收尾時寫什麼；out：出爐 */
 const BREADS = [
-  {name: '可頌', zoom: 1, steps: ['麵團發酵中', '奶油融化，層層撐開', '烤上色中', '快出爐了'], out: '外酥內軟'},
-  {name: '法國麵包', zoom: 1, steps: ['麵團發酵中', '割痕裂開中', '烤硬外皮中', '快出爐了'], out: '外脆內軟'},
-  {name: '吐司', zoom: .84, turn: .62, steps: ['麵團發酵中', '在烤模裡長高', '烤上色中', '快出爐了'], out: '切好片了'},
-  {name: '甜甜圈', zoom: .78, steps: ['麵團發酵中', '下鍋膨脹中', '炸上色中', '淋糖霜中'], out: '撒好糖粒了'},
-  {name: '菠蘿麵包', zoom: 1, steps: ['麵團發酵中', '酥皮裂開中', '烤上色中', '快出爐了'], out: '外酥內軟'}
+  {name: '可頌', zoom: 1, wide: 1, foot: 0.9, steps: ['麵團發酵中', '奶油融化，層層撐開', '烤上色中', '快出爐了'], out: '外酥內軟'},
+  {name: '法國麵包', zoom: 1, wide: 1.15, foot: 0.5, steps: ['麵團發酵中', '割痕裂開中', '烤硬外皮中', '快出爐了'], out: '外脆內軟'},
+  {name: '吐司', zoom: .84, wide: 0.85, foot: 1, turn: .62, steps: ['麵團發酵中', '在烤模裡長高', '烤上色中', '快出爐了'], out: '切好片了'},
+  {name: '甜甜圈', zoom: .78, wide: 0.75, foot: 0.95, steps: ['麵團發酵中', '下鍋膨脹中', '炸上色中', '淋糖霜中'], out: '撒好糖粒了'},
+  {name: '菠蘿麵包', zoom: 1, wide: 0.72, foot: 0.85, steps: ['麵團發酵中', '酥皮裂開中', '烤上色中', '快出爐了'], out: '外酥內軟'}
 ];
 const stepOf = p => BREADS[bread].steps[p < .3 ? 0 : p < .62 ? 1 : p < .86 ? 2 : 3];
 let bread = (Math.max(0, +(q.get('bread') ?? localStorage.bread) || 0) | 0) % BREADS.length, breadAt = -1e9;
@@ -175,7 +223,7 @@ function setFinal(n) {
   const before = finalN;
   finalN = n; beatAt = performance.now();
   document.body.classList.toggle('final', n > 0);
-  document.body.style.backgroundColor = n ? HEAT[n - 1] : '';
+  document.body.style.backgroundColor = n ? heatOf(n) : '';
   if (n && before > n) for (let i = n; i < before; i++) {      // 少掉的那幾顆爆成酥皮
     const [x, y] = ringPos(i);
     burst((x + 1) / 2 * innerWidth, (1 - y) / 2 * innerHeight, 34, .5);
@@ -317,7 +365,7 @@ void main(){
 const FS = `#version 300 es
 precision highp float;
 in vec3 N; in vec3 W; in vec2 G; in float H; in vec3 Q; out vec4 o;
-uniform float P,T,D; uniform highp int K;
+uniform float P,T,SA,GL; uniform vec3 AM,RM,IC,S1,S2,S3; uniform highp int K;
 const float PI=3.14159265;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -342,10 +390,10 @@ void main(){
     ck=mix(ck,mix(vec3(1.,.90,.68),vec3(.90,.70,.42),hole),cut); }                               // 切面是白麵包，帶一點氣孔
   if(K==3){ float a=e*6.28318, ice=smoothstep(.86,.96,P), edge=.10+.13*sin(a*6.)+.07*sin(a*11.+1.)+1.5*(1.-ice);      // 炸好才淋糖霜，從上面慢慢流下來
     ck=mix(vec3(.93,.60,.24),vec3(.74,.36,.10),n);
-    float gl=smoothstep(edge-.03,edge+.03,top); ck=mix(ck,vec3(.98,.42,.60),gl); gloss=1.+gl*.5;   // 草莓糖霜
+    float gl=smoothstep(edge-.03,edge+.03,top); ck=mix(ck,IC,gl); gloss=1.+gl*.5;   // 糖霜
     vec2 sc=vec2(e*46.,G.y*17.), ce=floor(sc), f=fract(sc)-.5; float h=h2(ce+3.), an=h*17.; f=mat2(cos(an),sin(an),-sin(an),cos(an))*f*vec2(1.,1.15);
     float bit=step(.45,h)*gl*step(h,.45+.6*smoothstep(.95,.985,P))*smoothstep(edge+.1,edge+.2,top)*(1.-smoothstep(.09,.12,abs(f.y)))*(1.-smoothstep(.27,.31,abs(f.x)));
-    float ch=fract(h*7.3); ck=mix(ck,ch<.33?vec3(1.,.95,.7):ch<.66?vec3(1.,.82,.15):vec3(.25,.45,1.),bit); }
+    float ch=fract(h*7.3); ck=mix(ck,ch<.33?S1:ch<.66?S2:S3,bit); }
   if(K==4){ vec2 q=vec2(-cos(PI*e),cos(v)*sin(PI*e)); float l=max(abs(fract((q.x+q.y)*1.9)-.5),abs(fract((q.x-q.y)*1.9)-.5))*2.;
     float gr=smoothstep(.80,.95,l)*smoothstep(.12,.4,top); gr*=.35+.65*smoothstep(.3,.62,P); raw*=1.-.22*gr;                        // 菠蘿皮的格紋
     ck=mix(vec3(1.,.82,.34),vec3(.93,.58,.15),smoothstep(.3,.8,n)); ck=mix(ck,vec3(.74,.36,.08),gr*.8);
@@ -355,12 +403,12 @@ void main(){
   vec3 nn=normalize(N+(vec3(ns(np*4.),ns(np*4.+9.),ns(np*4.+21.))-.5)*(K==3?.05:.22)*b);
   vec3 L=normalize(vec3(-.45,.85,.65)), V=vec3(0.,0.,1.);
   float dif=max(dot(nn,L),0.), wrap=dot(nn,L)*.5+.5;
-  float sp=pow(max(dot(nn,normalize(L+V)),0.),38.)*(.12+.42*b)*mix(1.,gloss,b);
+  float sp=pow(max(dot(nn,normalize(L+V)),0.),38.)*(.12+.42*b)*mix(1.,gloss,b)*GL;
   float rim=pow(1.-max(nn.z,0.),3.);
-  vec3 amb=mix(vec3(.30,.36,.72),vec3(.80,.62,.30),D);
-  vec3 c=col*(dif*mix(.66,.92,b)+wrap*.34)+col*amb*.34+col*vec3(.20,.10,.04)*(1.-dif)+vec3(1.,.93,.75)*sp;
-  c=mix(c,col*1.02,cut*.75*b); c+=rim*(1.-cut)*mix(vec3(.16,.28,.85),vec3(.9,.65,.2),D)*.35;
+  vec3 c=col*(dif*mix(.66,.92,b)+wrap*.34)+col*AM*.34+col*vec3(.20,.10,.04)*(1.-dif)+vec3(1.,.93,.75)*sp;
+  c=mix(c,col*1.02,cut*.75*b); c+=rim*(1.-cut)*RM*.35;
   c+=smoothstep(.28,.4,P)*(1.-smoothstep(.96,1.,P))*vec3(1.,.36,.05)*(.07+.035*sin(T*1.4))*(.5+.5*rim+.3*(1.-top));     // 在爐裡，被火光照著
+  if(SA<1.){ c=mix(vec3(dot(c,vec3(.35,.5,.15))),c,SA); c*=1.06/(1.+.27*c); }          // 安靜的風格：彩度收一點，亮部不要爆掉
   o=vec4(pow(clamp(c,0.,1.),vec3(.92)),1.);
 }`;
 let U, big, small, ready = false;
@@ -395,7 +443,7 @@ function setup() {
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(pr));
   big = mesh(1080, 96); small = mesh(540, 40);
   gl.enable(gl.DEPTH_TEST);
-  U = {}; for (const n of ['R', 'scale', 'shift', 'P', 'T', 'D', 'K']) U[n] = gl.getUniformLocation(pr, n);
+  U = {}; for (const n of ['R', 'scale', 'shift', 'P', 'T', 'K', 'SA', 'GL', 'AM', 'RM', 'IC', 'S1', 'S2', 'S3']) U[n] = gl.getUniformLocation(pr, n);
   ready = true;
 }
 if (gl) {
@@ -437,15 +485,18 @@ function draw(now) {
     const m = (Date.now() - to) / 1000;                  // 跟著配樂的拍子彈，每 8 秒再噴一次酥皮
     if (m < 33 && Math.floor(m / 8) > phrase) { phrase = Math.floor(m / 8); burst(innerWidth / 2, innerHeight * .36, 130, 1); }
   }
-  const live = groove(now);                          // 跟著拍子跳
+  const live = {...groove(now)};                     // 跟著拍子跳
+  for (const k of ['pop', 'hop', 'roll', 'sq', 'x', 'nod']) live[k] *= L.move;
   pop += live.pop;
   const sw = Math.min(1, (now - breadAt) / 520);     // 換麵包：彈出來
   if (sw < 1 && !calm) { pop *= 1 - Math.pow(1 - sw, 3) * .75 + .16 * Math.sin(Math.PI * sw); spin += (1 - Math.pow(1 - sw, 3)) * 6.28318; }
   const asp = innerWidth / innerHeight, tall = asp < .8;
-  const size = (tall ? .56 * asp : Math.min(.60, .42 * asp)) * pop, mini = tall ? .20 * asp : Math.min(.155, .125 * asp);
-  const home = (tall ? .22 : .27) + k * .012 * Math.sin(t * .8) + live.hop;
+  const size = (tall ? .56 * asp : Math.min(.60, .42 * asp)) * L.size * pop, mini = tall ? .20 * asp : Math.min(.155, .125 * asp);
+  const ground = (tall ? .22 : .27) + L.y, home = ground + k * .012 * L.move * Math.sin(t * .8) + live.hop, mid = tall ? 0 : L.x;
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.uniform1f(U.T, t); gl.uniform1f(U.D, done || sunny ? 1 : 0);
+  gl.uniform1f(U.T, t); gl.uniform1f(U.SA, L.sat); gl.uniform1f(U.GL, L.gloss);
+  const day = done || sunny ? 1 : 0, dots = L.bits ? [rgb(L.bits[0]), rgb(L.bits[1]), rgb(L.bits[0])] : [[1, .95, .7], [1, .82, .15], [.25, .45, 1]];
+  for (const [u, v] of [['AM', L.amb[day]], ['RM', L.rim[day]], ['IC', L.icing], ['S1', dots[0]], ['S2', dots[1]], ['S3', dots[2]]]) gl.uniform3fv(U[u], v);
   const zoom = BREADS[bread].zoom; gl.uniform1i(U.K, bread);
   gl.uniform1f(U.P, q.has('p') ? +q.get('p') : progress());
   const one = (m, a, b, sz, x, y, roll = 0, sq = 0) => {                    // roll：側傾；sq：壓扁（正）或拉長（負）
@@ -469,12 +520,17 @@ function draw(now) {
     }
     return;
   }
+  if (look !== 'pop') {                              // 桌面上的影子：跳得越高，影子越小越淡
+    const up = Math.max(0, home - ground), W = size * innerHeight * 1.5 * BREADS[bread].wide * (1 - up * 1.2), cx = (1 + mid + live.x) / 2 * innerWidth, cy = (1 - ground + size / pop * BREADS[bread].foot) / 2 * innerHeight;
+    Object.assign($('shade').style, {width: W + 'px', height: W * .17 + 'px', transform: `translate(${cx - W / 2}px,${cy - W * .085}px)`, opacity: Math.max(.2, 1 - up * 5)});
+    if (look === 'nordic') { const d = size / pop * innerHeight * 1.3; Object.assign($('disc').style, {width: d + 'px', height: d + 'px', transform: `translate(${(1 + mid) / 2 * innerWidth - d / 2}px,${(1 - ground) / 2 * innerHeight - d / 2}px)`}); }
+  }
   // 出爐時，圈上最後那一顆長大變成主角
   const g = done && !calm ? 1 - Math.pow(1 - Math.min(1, (now - doneAt) / 700), 3) : 1;
   const a = yaw + spin + live.yaw + k * .22 * Math.sin(t * .35) * (1 - live.on), b = .98 + pitch + live.nod + k * .05 * Math.sin(t * .5);
   if (live.trio > .02) for (const side of [-1, 1])                            // 分身伴舞
-    one(small, a * side, b, size * .42 * live.trio, side * (tall ? .62 : .60) * live.trio, home - .02 + .10 * (side > 0 ? live.air : 1 - live.air), -live.roll * side, live.sq);
-  one(big, a, b, (mini * 1.25 + (size - mini * 1.25) * g) * (1 - .38 * live.trio), live.x, ringPos(0)[1] + (home - ringPos(0)[1]) * g, live.roll, live.sq);
+    one(small, a * side, b, size * .42 * live.trio, mid + side * (tall ? .62 : .60) * L.size * live.trio, home - .02 + .10 * (side > 0 ? live.air : 1 - live.air), -live.roll * side, live.sq);
+  one(big, a, b, (mini * 1.25 + (size - mini * 1.25) * g) * (1 - .38 * live.trio), live.x + mid * g, ringPos(0)[1] + (home - ringPos(0)[1]) * g, live.roll, live.sq);
 }
 
 /* ---------- 掉下來的屑：每一種麵包不一樣 ---------- */
@@ -499,12 +555,12 @@ const CRUMBS = [                                   // 照 BREADS 的順序：[�
 function burst(x, y, n, power) {
   if (calm) return;
   if (fc.width !== innerWidth || fc.height !== innerHeight) { fc.width = innerWidth; fc.height = innerHeight; }
-  const m = Math.max(innerWidth, innerHeight), big = power === 1, kinds = CRUMBS[bread];
+  const m = Math.max(innerWidth, innerHeight), big = power === 1, kinds = CRUMBS[bread], sweet = bread === 3 && L.bits; n = Math.ceil(n * L.crumbs);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283, v = (.15 + Math.random() * .75) * m * power, r0 = m * (big ? .12 : .02);
     const [kind, , cols] = kinds[1] && Math.random() > kinds[0][1] ? kinds[1] : kinds[0];
     bits.push({x: x + Math.cos(a) * r0, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - m * .28 * power, draw: SHAPE[kind], k: Math.random(),
-      r: Math.random() * 6.28, w: (Math.random() - .5) * 9, s: m * (.006 + Math.random() * .013), c: cols[Math.random() * cols.length | 0], f: Math.random() * 6});
+      r: Math.random() * 6.28, w: (Math.random() - .5) * 9, s: m * (.006 + Math.random() * .013), c: sweet ? L.bits[Math.random() * 2 | 0] : cols[Math.random() * cols.length | 0], f: Math.random() * 6});
   }
 }
 function flakeStep(dt) {
@@ -1212,6 +1268,8 @@ function dance(B, d, air, level, mood, drive = .7, hold = 8) {
   const amp = .72 + .4 * drive; for (const i of ['hop', 'roll', 'sq', 'x', 'nod']) out[i] *= amp;                       // 主歌收一點，副歌放開跳
   return out;
 }
+$('looks').innerHTML = Object.entries(LOOKS).map(([v, l]) => `<button data-v="${v}">${l.name}</button>`).join('');
+const chooseLook = v => { localStorage.look = v; setLook(v); }, LOOK_IDS = Object.keys(LOOKS);
 $('moods').innerHTML = Object.entries({'': '自動', ...MOODS}).map(([v, name]) => `<button data-v="${v}">${name}</button>`).join('');
 function setMood(v) { moodLock = v; moodLabel(); }
 function setJumps(v) { jumpLock = +v; jumpLabel(); }
@@ -1299,14 +1357,15 @@ $('ears').onclick = e => { const v = e.target.dataset.v; if (v === undefined || 
 $('moods').onclick = e => { if (e.target.dataset.v !== undefined) setMood(e.target.dataset.v); };
 $('jumps').onclick = e => { if (e.target.dataset.v !== undefined) setJumps(e.target.dataset.v); };
 $('leads').onclick = e => { if (e.target.dataset.tap !== undefined) return tapBeat(e.timeStamp); const v = e.target.dataset.v; if (v !== undefined) setLead(+v && mic ? leadAt() + +v : 0); };
+$('looks').onclick = e => { if (e.target.dataset.v) chooseLook(e.target.dataset.v); };
 $('views').onclick = e => { if (e.target.dataset.v) setView(e.target.dataset.v); };
 $('ovens').onclick = e => { const v = e.target.dataset.v; if (v !== undefined && !!v !== ovenOn) { flipOven(); labels(); } };
 cv.addEventListener('pointerdown', () => { if (!$('panel').hidden) panel(false); });
-const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: () => { panel(false); openSet(); }, full: toggle, snd: unlock, oven: flipOven, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
+const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: () => { panel(false); openSet(); }, full: toggle, snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
 for (const id in act) if ($(id)) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
 addEventListener('keydown', e => {
   if (dlg.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view'}[e.key.toLowerCase()];
+  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view', p: 'look'}[e.key.toLowerCase()];
   if (e.key === ' ' && (mic || e.target === document.body)) { e.preventDefault(); tapBeat(e.timeStamp); }
   if (mic && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); setLead(leadAt() + (e.key === 'ArrowRight' ? 1 : -1)); }
   if (mic && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setSens(e.key === 'ArrowUp' ? 1 : -1); }
@@ -1324,7 +1383,7 @@ addEventListener('pointermove', wake); addEventListener('pointerdown', wake); wa
 const stayOn = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {}); };
 document.addEventListener('visibilitychange', stayOn); addEventListener('pointerdown', stayOn); stayOn();
 
-labels(); micLabel(); moodLabel(); viewLabel(); setInterval(tick, 100); requestAnimationFrame(draw);
+setLook(look); labels(); micLabel(); moodLabel(); viewLabel(); setInterval(tick, 100); requestAnimationFrame(draw);
 </script>
 </body>
 </html>

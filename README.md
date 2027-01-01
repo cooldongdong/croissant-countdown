@@ -16,6 +16,10 @@ A New Year countdown where a croissant proofs, rises and browns until midnight. 
 
 ![時鐘畫面，甜甜圈陪在旁邊](docs/clock.png)
 
+想安靜一點，可以換風格：日系、無印、侘寂、北歐，每種麵包都能搭。
+
+![四種安靜的風格](docs/looks.png)
+
 ## 怎麼用
 
 打開 `index.html` 就可以。開頁後點一下畫面，瀏覽器才會准許出聲。
@@ -25,8 +29,9 @@ A New Year countdown where a croissant proofs, rises and browns until midnight. 
 | `F` | 全螢幕 |
 | `T` | 設定倒數時間 |
 | `K` | 切換倒數與時鐘。時鐘會顯示現在時間和日期，白天奶油黃、晚上藍色，沒放音樂也會輕輕動。背後有倒數的話，最後 13 秒會自己切過去，播完再回來 |
+| `P` | 換風格：活力、日系、無印、侘寂、北歐。顏色、字體、光線和跳動幅度都不一樣，會記住你的選擇 |
 | `O` | 平常的背景聲：烤箱底噪與和弦，越接近終點越熱鬧 |
-| `S` | 打開設定：聽哪裡的音樂、曲風、跳的時機、倒數或時鐘、烤箱聲、設定時間、彩排 |
+| `S` | 打開設定：風格、聽哪裡的音樂、曲風、跳的時機、倒數或時鐘、烤箱聲、設定時間、彩排 |
 | `B` | 換麵包：可頌、法國麵包、吐司、甜甜圈、菠蘿麵包。烘焙的步驟和掉下來的屑都不一樣 |
 | `C` | 聽電腦：直接用電腦正在播的音樂抓拍子，比麥克風準。瀏覽器會請你選來源，記得勾「分享音訊」 |
 | `M` | 聽現場：用麥克風抓拍子，可頌跟著跳。`↑` `↓` 調靈敏度，`←` `→` 延後或提早，覺得不準時跟著拍子連按 8 下空白鍵，會校正速度、正拍和延遲。聲音只在你的電腦上分析，不錄音、不上傳 |
@@ -34,7 +39,7 @@ A New Year countdown where a croissant proofs, rises and browns until midnight. 
 | `1` `2` `4` `0` | 一小節跳幾下。`0` 是自動：依曲風和這首歌的速度決定 |
 | `D` | 彩排最後 13 秒，再按一次結束 |
 
-也可以用網址設定：`?to=2027-12-31T22:00` 指定終點，`?demo=15` 從倒數 15 秒開始。
+也可以用網址設定：`?to=2027-12-31T22:00` 指定終點，`?demo=15` 從倒數 15 秒開始，`?look=wabi` 指定風格（`pop`、`japan`、`plain`、`wabi`、`nordic`）。
 
 ## 怎麼改
 
@@ -54,5 +59,10 @@ A New Year countdown where a croissant proofs, rises and browns until midnight. 
 
 - [Bagel Fat One](licenses/OFL-Bagel-Fat-One.txt)
 - [Noto Sans TC](licenses/OFL-Noto-Sans-TC.txt)
+- [Noto Serif TC](licenses/OFL-Noto-Serif-TC.txt)
+- [Zen Maru Gothic](licenses/OFL-Zen-Maru-Gothic.txt)
+- [Inter](licenses/OFL-Inter.txt)
+- [Shippori Mincho](licenses/OFL-Shippori-Mincho.txt)
+- [Jost](licenses/OFL-Jost.txt)
 
 `ear.b64` 的權重是用 [GTZAN](https://huggingface.co/datasets/sanchit-gandhi/gtzan) 資料集的歌曲，加上 [gtzan_tempo_beat](https://github.com/TempoBeatDownbeat/gtzan_tempo_beat) 的人工拍點標註訓練出來的。本專案不包含任何歌曲或標註。
