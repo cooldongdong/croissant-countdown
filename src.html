@@ -83,7 +83,10 @@ body.final #note{opacity:0}
 #panel .swatch button{height:70px;font-size:15px;display:grid;justify-items:center;align-content:center;gap:5px}
 .swatch i{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--butter) 50%,var(--blue) 50%);box-shadow:0 0 0 2px #fff9}
 #breads{grid-auto-flow:row!important;grid-template-columns:repeat(5,1fr)}
-#breads button{font-size:15px!important}
+#panel #breads button{height:auto;aspect-ratio:1.06;position:relative}
+#breads canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#panel #breads button[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 16%,transparent);box-shadow:inset 0 0 0 2.5px var(--blue)}
+#breadName{float:right}
 .live{transition:opacity .2s}
 body:not(.ear) .live{opacity:.4}
 /* 子母畫面：只留甜點和時間 */
@@ -266,7 +269,7 @@ body:not(.awake) #dough{cursor:none}
 <div class="pane" id="room">
 <h2>風格</h2>
 <div class="seg swatch" id="looks" title="切換（P）"></div>
-<h2>甜點</h2>
+<h2>甜點<span id="breadName"></span></h2>
 <div class="seg" id="breads" title="切換（B）"></div>
 </div>
 <div class="pane" id="music">
@@ -334,16 +337,21 @@ try { today = {...today, ...JSON.parse(localStorage.today)}; } catch {}
 try { const p = JSON.parse(localStorage.pomoNow); if (p?.end > Date.now() && !custom && clockOn) pomo = p; } catch {}            // 重新整理也接得回來
 /* 可以烤的東西。要加新的，在 shader 的 shape() 加一種造型。steps：發酵、膨脹、上色、收尾時寫什麼；out：出爐 */
 const BREADS = [
-  {name: '可頌', tag: '可頌', zoom: 1, wide: 1, foot: 0.9, steps: ['麵團發酵中', '奶油融化，層層撐開', '烤上色中', '快出爐了'], out: '外酥內軟'},
-  {name: '法國麵包', tag: '法棍', zoom: 1, wide: 1.15, foot: 0.5, steps: ['麵團發酵中', '割痕裂開中', '烤硬外皮中', '快出爐了'], out: '外脆內軟'},
-  {name: '吐司', tag: '吐司', zoom: .84, wide: 0.85, foot: 1, turn: .62, steps: ['麵團發酵中', '在烤模裡長高', '烤上色中', '快出爐了'], out: '切好片了'},
-  {name: '甜甜圈', tag: '甜甜圈', zoom: .78, wide: 0.75, foot: 0.95, steps: ['麵團發酵中', '下鍋膨脹中', '炸上色中', '淋糖霜中'], out: '撒好糖粒了'},
-  {name: '菠蘿麵包', tag: '菠蘿', zoom: 1, wide: 0.72, foot: 0.85, steps: ['麵團發酵中', '酥皮裂開中', '烤上色中', '快出爐了'], out: '外酥內軟'},
-  {name: '肉桂捲', tag: '肉桂捲', zoom: .98, wide: .74, foot: 1, tilt: -.12, steps: ['麵團發酵中', '捲層撐開中', '烤上色中', '淋糖霜中'], out: '肉桂香滿屋'},
-  {name: '可麗露', tag: '可麗露', zoom: 1, wide: .6, foot: 1, tilt: -.45, steps: ['麵糊入模中', '在模裡長高', '外殼焦糖化中', '快出爐了'], out: '外脆內軟'},
-  {name: '馬卡龍', tag: '馬卡龍', zoom: 1, wide: .74, foot: .9, tilt: -.5, icing: rgb('#9ccf63'), steps: ['表面結皮中', '長出裙邊了', '烤乾定型中', '夾餡中'], out: '外酥內軟'},
-  {name: '布丁', tag: '布丁', zoom: 1, wide: .7, foot: .95, tilt: -.45, steps: ['蛋液倒入中', '慢慢加熱中', '凝固上色中', '淋焦糖中'], out: '一晃一晃的'},
-  {name: '草莓蛋糕', tag: '蛋糕', zoom: .98, wide: .74, foot: 1, tilt: -.3, steps: ['麵糊入模中', '蛋糕長高中', '烤上色中', '抹奶油、擺草莓'], out: '可以切片了'}
+  {name: '可頌', zoom: 1, wide: 1, foot: 0.9, steps: ['麵團發酵中', '奶油融化，層層撐開', '烤上色中', '快出爐了'], out: '外酥內軟'},
+  {name: '法國麵包', zoom: 1, wide: 1.15, foot: 0.5, steps: ['麵團發酵中', '割痕裂開中', '烤硬外皮中', '快出爐了'], out: '外脆內軟'},
+  {name: '吐司', zoom: .84, wide: 0.85, foot: 1, turn: .62, steps: ['麵團發酵中', '在烤模裡長高', '烤上色中', '快出爐了'], out: '切好片了'},
+  {name: '甜甜圈', zoom: .78, wide: 0.75, foot: 0.95, steps: ['麵團發酵中', '下鍋膨脹中', '炸上色中', '淋糖霜中'], out: '撒好糖粒了'},
+  {name: '菠蘿麵包', zoom: 1, wide: 0.72, foot: 0.85, steps: ['麵團發酵中', '酥皮裂開中', '烤上色中', '快出爐了'], out: '外酥內軟'},
+  {name: '肉桂捲', zoom: .98, wide: .74, foot: 1, tilt: -.12, steps: ['麵團發酵中', '捲層撐開中', '烤上色中', '淋糖霜中'], out: '肉桂香滿屋'},
+  {name: '可麗露', zoom: 1, wide: .6, foot: 1, tilt: -.45, steps: ['麵糊入模中', '在模裡長高', '外殼焦糖化中', '快出爐了'], out: '外脆內軟'},
+  {name: '馬卡龍', zoom: 1, wide: .74, foot: .9, tilt: -.5, icing: rgb('#9ccf63'), steps: ['表面結皮中', '長出裙邊了', '烤乾定型中', '夾餡中'], out: '外酥內軟'},
+  {name: '布丁', zoom: 1, wide: .7, foot: .95, tilt: -.45, steps: ['蛋液倒入中', '慢慢加熱中', '凝固上色中', '淋焦糖中'], out: '一晃一晃的'},
+  {name: '草莓蛋糕', zoom: .98, wide: .74, foot: 1, tilt: -.3, steps: ['麵糊入模中', '蛋糕長高中', '烤上色中', '抹奶油、擺草莓'], out: '可以切片了'},
+  {name: '蛋塔', zoom: 1, wide: .74, foot: .9, tilt: -.2, steps: ['塔皮入模中', '倒入蛋液中', '鼓起來了', '烤出焦斑中'], out: '趁熱吃'},
+  {name: '鬆餅', zoom: 1, wide: .74, foot: .95, tilt: -.4, steps: ['煎第一片中', '一片一片疊上去', '煎到金黃中', '放奶油、淋糖漿'], out: '鬆鬆軟軟'},
+  {name: '杯子蛋糕', zoom: .9, wide: .58, foot: 1, tilt: -.5, steps: ['麵糊入杯中', '蛋糕鼓起來了', '烤上色中', '擠奶油、放櫻桃'], out: '先吃櫻桃嗎'},
+  {name: '月餅', zoom: 1, wide: .72, foot: .95, tilt: -.15, steps: ['壓出花紋中', '進爐定型中', '烤上色中', '回油變亮中'], out: '配杯熱茶'},
+  {name: '閃電泡芙', zoom: 1, wide: 1, foot: .5, turn: .3, steps: ['擠麵糊中', '鼓成泡芙了', '烤上色中', '淋巧克力中'], out: '外酥內軟'}
 ];
 const icing = () => L.bits ? L.icing : BREADS[bread].icing || L.icing;
 const stepOf = p => BREADS[bread].steps[p < .3 ? 0 : p < .62 ? 1 : p < .86 ? 2 : 3];
@@ -499,6 +507,27 @@ vec4 cake(float e,float u,float rise){
     b.y*=s;
   }else if(K==8){                                                  // 布丁：蛋液慢慢倒滿
     float f=.28+.72*smoothstep(0.,.3,P); b=box(u,.96,mix(.96,.66,f),-.5,-.5+1.04*f,.09);
+  }else if(K==10){                                                 // 蛋塔：先有塔皮，再倒蛋液，烤的時候鼓起來
+    b=box(u,.64,1.,-.34,.30,.06); b.x*=1.+.022*cos(a*26.)*smoothstep(.16,.4,u)*smoothstep(.72,.55,u);
+    float in1=smoothstep(.5,.51,u)*(1.-smoothstep(.80,.88,b.x)), lv=mix(-.24,.17,smoothstep(.3,.52,P))+.10*smoothstep(.62,.8,P)*(1.-b.x*b.x);
+    b.y=mix(b.y,lv,in1); H=1.-smoothstep(.5,.51,u)*(1.-smoothstep(.80,.83,b.x));
+  }else if(K==11){                                                 // 鬆餅：一片一片疊上去，最後放奶油
+    float h1=.15+.10*smoothstep(0.,.3,P), h2=.012+.238*smoothstep(.3,.45,P), h3=.012+.238*smoothstep(.45,.62,P), y0=-.40;
+    if(u<.1) b=vec2(.9*u/.1,y0);
+    else if(u<.55){ float w=(u-.1)/.15, i=min(floor(w),2.), f=w-i, h=i<.5?h1:i<1.5?h2:h3; b=vec2(.90+.09*min(1.,h*5.)*pow(max(sin(PI*f),0.),.6)+.03*sin(a+i*2.3),y0+(i>.5?h1:0.)+(i>1.5?h2:0.)+h*f); H=mix(.5,abs(f-.5)*2.,min(1.,h*5.)); }
+    else { float q=1.-(u-.55)/.45; b=vec2((.90+.03*sin(a+4.6))*q,y0+h1+h2+h3+.03*(1.-q*q)); vec2 c=abs(mat2(.88,.47,-.47,.88)*vec2(sin(a),cos(a))*b.x);
+      b.y+=.15*smoothstep(.87,.92,P)*(1.-smoothstep(.13,.23,max(c.x,c.y))); }
+  }else if(K==12){                                                 // 杯子蛋糕：紙杯、鼓起來的蛋糕，最後擠上一圈圈奶油
+    if(u<.4){ b=box(u*1.05,.56,.80,-.80,-.02,.03); b.x*=1.+.025*cos(a*30.)*smoothstep(.12,.2,u); H=0.; }
+    else { float q=(u-.4)/.6, fr=smoothstep(.87,.96,P); H=.5;
+      vec2 c=vec2(.80*(1.-q),-.10+(.10+.26*smoothstep(.25,.62,P))*sqrt(max(1.-pow(1.-q,2.6),0.)));
+      float w=min(q/.84,1.), g=.5+.5*cos(w*3.4*2.*PI-a); vec2 m=vec2(.90*pow(1.-w*.93,.85)*(1.-.13*(1.-g))+.03*g,-.06+.78*w);
+      if(q>.84){ float z=mix(.22,1.,(q-.84)/.16)*PI; m=vec2(.155*sin(z),.84-.155*cos(z)); H=1.; }
+      b=mix(c,m,fr); }
+  }else if(K==13){                                                 // 月餅：花瓣邊，頂面壓出花紋
+    b=box(u,.94,.92,-.40,.30,.09); float q=b.x; b.x*=1.-.085*(1.-pow(abs(cos(a*6.)),.55))*smoothstep(.10,.2,u)*(1.-.6*smoothstep(.5,.62,u));
+    float l=max(1.-smoothstep(.015,.065,abs(q-.72)),max(1.-smoothstep(.015,.07,abs(q-.43-.12*cos(a*8.))),1.-smoothstep(.10,.13,q)));
+    H=l*smoothstep(.5,.52,u); b.y+=.075*smoothstep(0.,.28,P)*(H-.5*smoothstep(.5,.6,u)); b.y*=.9+.1*smoothstep(.3,.62,P);
   }else{                                                           // 草莓蛋糕：最後才抹奶油、長出草莓
     b=box(u,.98,.97,-.46,.34,.07); b.y=-.46+(b.y+.46)*(.55+.45*smoothstep(0.,.62,P));
     float k=mod(a+PI/6.,PI/3.)-PI/6., d=min(length(vec2(b.x*cos(k)-.64,b.x*sin(k))),b.x);
@@ -506,7 +535,12 @@ vec4 cake(float e,float u,float rise){
   }
   return vec4(sin(a)*b.x,b.y,cos(a)*b.x,H);
 }
+vec4 eclair(float e,float v,float t,float rise){
+  float r=.40*pow(max(1.-pow(abs(t),5.),0.),.5)*rise*(1.+.006*sin(t*11.)), n=sin(v);
+  return vec4(t*1.34*(.92+.08*rise),n*r*(n>0.?.95:.7),cos(v)*r*1.06,.72);
+}
 vec4 shape(vec2 q){
+  if(K==14) return eclair(q.x,q.y*2.*PI,q.x*2.-1.,puff());
   if(K>4) return cake(q.x,clamp(q.y,0.,1.),puff());
   if(K>0){
     float e=q.x,v=q.y*2.*PI,t=e*2.-1.,rise=puff();
@@ -531,7 +565,7 @@ vec4 shape(vec2 q){
 }
 void main(){
   vec4 p=shape(g); float h=.0011;
-  vec2 q=vec2(clamp(g.x,.003,.997),K>4?clamp(g.y,.008,.992):g.y);
+  vec2 q=vec2(clamp(g.x,.003,.997),K>4&&K<14?clamp(g.y,.008,.992):g.y);
   vec3 du=shape(q+vec2(h,0.)).xyz-shape(q-vec2(h,0.)).xyz;
   vec3 dv=shape(q+vec2(0.,h*3.)).xyz-shape(q-vec2(0.,h*3.)).xyz;
   N=R*normalize(cross(du,dv)); W=R*p.xyz; G=g; H=p.w; Q=p.xyz;
@@ -551,10 +585,10 @@ void main(){
   float v=G.y*2.*PI;
   float e=clamp(G.x,0.,.99999);
   vec2 np=vec2(e*60.,sin(v)*2.2+cos(v)*1.3);
-  if(K>4) np=K==6?vec2(Q.x-Q.y,Q.z+Q.y)*4.:(Q.xz+Q.y*.6)*7.; else if(K>1) np=K==4?vec2(-cos(PI*e),cos(v)*sin(PI*e))*9.:vec2(e*30.,v*3.);
+  if(K>4&&K<14) np=K==6?vec2(Q.x-Q.y,Q.z+Q.y)*4.:(Q.xz+Q.y*.6)*7.; else if(K>1) np=K==4?vec2(-cos(PI*e),cos(v)*sin(PI*e))*9.:vec2(e*30.,v*3.);
   float n=ns(np*vec2(1.,1.6))*.55+ns(np*vec2(3.4,2.2))*.3+ns(np*vec2(9.,3.))*.15;
   vec3 raw=mix(vec3(.80,.62,.36),vec3(.93,.80,.55),H);
-  float top=K>4?smoothstep(-.6,.5,Q.y)*2.-1.:sin(v), gloss=1., cut=0., sliced=smoothstep(.95,.99,P);
+  float top=K>4&&K<14?smoothstep(-.6,.5,Q.y)*2.-1.:sin(v), gloss=1., cut=0., sliced=smoothstep(.95,.99,P);
   float late=.34*(1.-clamp(H*.55+top*.22+(n-.5)*.7+.2,0.,1.));           // 整顆一起上色，凸起來的地方先焦
   float b=smoothstep(.40+late,.76+late*.6,P);
   float crust=clamp(H*.85+(n-.5)*.75+.10*sin(floor(e*27.)*2.4),0.,1.);
@@ -590,9 +624,22 @@ void main(){
     float red=(1.-smoothstep(.212,.222,d))*smoothstep(.935,.95,P); vec2 sc=vec2(atan(c.y,c.x)*2.2,d*24.); sc.x+=.5*mod(floor(sc.y),2.); vec2 f=fract(sc)-.5;
     float seed=(1.-smoothstep(.14,.22,length(f*vec2(1.1*max(d*9.,.5),1.))))*step(.05,d);
     ck=mix(ck,mix(mix(vec3(.93,.16,.12),vec3(.80,.05,.07),smoothstep(.02,.18,d)),vec3(1.,.80,.36),seed*.85),red); gloss=mix(.6,1.7,red); }
+  if(K==10){ float cu=1.-smoothstep(.3,.7,H), sp=smoothstep(.60,.72,ns(Q.xz*4.5+3.)*.65+ns(Q.xz*11.)*.35+.10*length(Q.xz))*last;      // 塔皮一層一層，蛋液最後烤出焦斑
+    raw=mix(raw,vec3(1.,.86,.42),cu*smoothstep(.28,.34,P)); ck*=.90+.14*sin(Q.y*70.+n*5.)*(1.-cu);
+    ck=mix(ck,mix(vec3(1.,.72,.16),vec3(.33,.12,.03),sp*.9),cu); gloss=mix(.9,1.9,cu); }
+  if(K==11){ float yt=-.40+.25*3., tp=step(yt-.03,Q.y); ck=mix(vec3(1.,.86,.56),vec3(.80,.43,.13),max(smoothstep(.45,.95,H),tp)*(.8+.3*n)); ck=mix(ck,vec3(.97,.74,.38),tp*smoothstep(.78,.9,length(Q.xz)));
+    float ed=yt-.20+.11*sin(an*4.+1.)+.08*sin(an*7.)+1.2*(1.-smoothstep(.89,.96,P)); vec2 bc=abs(mat2(.88,.47,-.47,.88)*Q.xz);      // 糖漿往下流，中間一塊奶油
+    float sy=smoothstep(ed-.02,ed+.02,Q.y)*(1.-.75*tp*smoothstep(.62,.66,ns(Q.xz*3.+8.))), bu=(1.-smoothstep(.215,.225,max(bc.x,bc.y)))*smoothstep(.87,.9,P);
+    ck=mix(ck,vec3(.60,.25,.04),sy*.85); ck=mix(ck,vec3(1.,.90,.50),bu); gloss=1.+1.2*sy; }
+  if(K==12){ float pa=1.-smoothstep(.1,.4,H), ch=smoothstep(.75,.95,H)*last, fr=smoothstep(.865,.885,P)*(1.-pa);      // 紙杯、蛋糕、奶油、櫻桃
+    ck=mix(ck,mix(IC,vec3(1.),.22),fr); ck=mix(ck,vec3(.78,.04,.09),ch); vec3 cup=mix(vec3(.97,.93,.85),vec3(.86,.78,.66),.5-.5*cos(an*30.)); raw=mix(raw,cup,pa); ck=mix(ck,cup,pa); gloss=mix(mix(1.,.5,max(fr,pa)),2.,ch); }
+  if(K==13){ raw=mix(vec3(.88,.68,.42),vec3(.95,.80,.55),H); ck=mix(vec3(.80,.42,.11),vec3(.52,.22,.05),clamp(.25*n+.75*max(H,smoothstep(.0,.25,Q.y)*.35),0.,1.)); ck*=1.-.16*last; gloss=1.+.9*last; }
+  if(K==14){ float ed=.28+.10*sin(e*23.)+.07*sin(e*41.+1.)+1.4*(1.-last), gl=smoothstep(ed-.04,ed+.04,top)*smoothstep(.0,.03,min(e,1.-e));      // 巧克力淋面，再擠幾道白線
+    float zz=(1.-smoothstep(.055,.085,abs(fract(e*9.+.55*cos(v))-.5)))*smoothstep(.50,.56,top)*smoothstep(.955,.975,P)*step(.09,min(e,1.-e));
+    ck=mix(ck,vec3(.27,.11,.05),gl); ck=mix(ck,vec3(1.,.93,.80),zz); gloss=1.+gl; }
   if(K!=3&&K<7) ck*=mix(vec3(1.06,1.12,1.18),vec3(1.),smoothstep(.72,.97,P));              // 最後一段再深一點
   vec3 col=mix(raw,ck,smoothstep(0.,1.,b));
-  vec3 nn=normalize(N+(vec3(ns(np*4.),ns(np*4.+9.),ns(np*4.+21.))-.5)*(K==3||K>6?.04:K>4?.12:.22)*b);
+  vec3 nn=normalize(N+(vec3(ns(np*4.),ns(np*4.+9.),ns(np*4.+21.))-.5)*(K==3||K>6&&K!=14?.04:K>4?.10:.22)*b);
   vec3 L=normalize(vec3(-.45,.85,.65)), V=vec3(0.,0.,1.);
   float dif=max(dot(nn,L),0.), wrap=dot(nn,L)*.5+.5;
   float sp=pow(max(dot(nn,normalize(L+V)),0.),38.)*(.12+.42*b)*mix(1.,gloss,b)*GL;
@@ -657,6 +704,7 @@ for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => dra
 
 let last = 0;
 let turn = 0;
+const ICON = 128; let iconLook = '', iconZoom = 1;
 function loop(id = ++turn) { stage.requestAnimationFrame(() => { if (id === turn) { loop(id); draw(performance.now()); } }); }      // 用甜點所在視窗的節奏畫，原本的分頁藏起來也不會停
 function draw(now) {
   tick(); listen(now);
@@ -699,10 +747,21 @@ function draw(now) {
     const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cr = Math.cos(roll), sr = Math.sin(roll);
     const M = [ca, sb * sa, -cb * sa, 0, cb, sb, sa, -sb * ca, cb * ca];       // Rx(b)·Ry(a)
     for (let c = 0; c < 9; c += 3) { const u = M[c], v = M[c + 1]; M[c] = cr * u - sr * v; M[c + 1] = sr * u + cr * v; }
-    gl.uniformMatrix3fv(U.R, false, M); sz *= zoom;
+    gl.uniformMatrix3fv(U.R, false, M); sz *= zoom * iconZoom;
     gl.uniform2f(U.scale, sz / asp * (1 + sq * .7), sz * (1 - sq)); gl.uniform2f(U.shift, x, y - sq * sz * .45);
     gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
   };
+  if (!$('panel').hidden && $('room').classList.contains('on') && iconLook !== look + day) {      // 圖示就是甜點本人：用同一套畫法畫小張的，換風格時重畫
+    const keep = bread, H = Math.ceil(ICON * Math.max(1, 1 / asp)), W = Math.round(H * asp); iconLook = look + day;
+    if (W <= w && H <= h) for (bread = 0; bread < BREADS.length; bread++) {
+      gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.K, bread); gl.uniform1f(U.P, 1); gl.uniform3fv(U.IC, icing());
+      const B = BREADS[bread], c = $('breads').children[bread].firstChild.getContext('2d');
+      iconZoom = 1 / zoom * B.zoom; one(small, -.25, .98, .63 / Math.max(.72, B.wide) * ICON / H, 0, 0);
+      c.clearRect(0, 0, ICON, ICON); c.drawImage(cv, (W - ICON) / 2, h - (H + ICON) / 2, ICON, ICON, 0, 0, ICON, ICON);
+    }
+    bread = keep; iconZoom = 1; gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform1i(U.K, bread); gl.uniform1f(U.P, q.has('p') ? +q.get('p') : progress()); gl.uniform3fv(U.IC, icing());
+  }
   if (finalN) {
     const u = Math.min(1, (now - beatAt) / 1000), hit = Math.exp(-u * 6);
     for (let i = 0; i < finalN; i++) {
@@ -752,12 +811,17 @@ const CRUMBS = [                                   // 照 BREADS 的順序：[�
   [['shard', 1, ['#6a2d0c', '#40180a', '#94501c']]],
   [['shard', .6, ['#9ccf63', '#b9df8a', '#82b64c']], ['dust', .4, ['#fff3d6', '#fffaf0']]],
   [['drop', 1, ['#7a3208', '#a8501a', '#ffcf5a']]],
-  [['berry', .55, ['#e8292b', '#f2504a', '#c81a24']], ['dust', .45, ['#fffaf0', '#fff0e0']]]
+  [['berry', .55, ['#e8292b', '#f2504a', '#c81a24']], ['dust', .45, ['#fffaf0', '#fff0e0']]],
+  [['flake', .7, ['#e0a24a', '#c97a28', '#f0c06a']], ['drop', .3, ['#ffcf4a', '#ffdf80']]],
+  [['drop', .6, ['#a8501a', '#c9731f', '#7a3208']], ['cube', .4, ['#fff0a8', '#ffe27a']]],
+  [['rod', .6, ['#ff6b9d', '#fff6d6', '#39b8ff', '#ffcf4d']], ['dust', .4, ['#fffaf0', '#ffd3e2']]],
+  [['lump', .7, ['#b8691f', '#8f4512', '#d98d36']], ['dust', .3, ['#fff0c0', '#ffd98a']]],
+  [['shard', .6, ['#4a1f0d', '#6a3016', '#2f1208']], ['dust', .4, ['#fff3d6', '#f0c98a']]]
 ];
 function burst(x, y, n, power) {
   if (calm) return;
   if (fc.width !== stage.innerWidth || fc.height !== stage.innerHeight) { fc.width = stage.innerWidth; fc.height = stage.innerHeight; }
-  const m = Math.max(stage.innerWidth, stage.innerHeight), big = power === 1, kinds = CRUMBS[bread], sweet = L.bits && {3: L.bits, 7: [`rgb(${L.icing.map(v => v * 255 | 0)})`, L.bits[0]]}[bread]; n = Math.ceil(n * L.crumbs);
+  const m = Math.max(stage.innerWidth, stage.innerHeight), big = power === 1, kinds = CRUMBS[bread], sweet = L.bits && {3: L.bits, 12: L.bits, 7: [`rgb(${L.icing.map(v => v * 255 | 0)})`, L.bits[0]]}[bread]; n = Math.ceil(n * L.crumbs);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283, v = (.15 + Math.random() * .75) * m * power, r0 = m * (big ? .12 : .02);
     const [kind, , cols] = kinds[1] && Math.random() > kinds[0][1] ? kinds[1] : kinds[0];
@@ -1232,31 +1296,44 @@ function beatTracker(hz, ear) {                    // hz：每個頻率格的寬
 /* 這段音樂是什麼感覺。不是認歌，是神經網路聽音色和鼓點，猜十種曲風各有多像，再併成八種感覺 */
 const MOODS = {soft: '抒情', jazz: '爵士', pop: '流行', hip: '嘻哈', dance: '舞曲', rock: '搖滾', reggae: '雷鬼', country: '鄉村'}, MOOD_IDS = Object.keys(MOODS);
 const GENRE = ['jazz', 'soft', 'country', 'dance', 'hip', 'jazz', 'rock', 'pop', 'reggae', 'rock'];          // 藍調 古典 鄉村 迪斯可 嘻哈 爵士 金屬 流行 雷鬼 搖滾
+/* 幾乎每首歌從頭到尾都是同一種曲風，所以聽整首累積的印象：開頭半分鐘容易改口，之後要差很多才換。
+   例外是最近這段完全變了樣，而且撐了 15 秒：真的換了，從這裡重新聽起 */
 function moodSense(hz) {
-  const LO = Math.round(40 / hz), HI = Math.round(8000 / hz), logit = new Float32Array(10), ups = new Float32Array(480);
-  let n = 0, last = 0, quiet = 0, heard = 0, mood = null, want = null, wantAt = 0, moodAt = -99, peak = -90, now = -90, P = MOOD_IDS.map(() => 1 / 8);
+  const LO = Math.round(40 / hz), HI = Math.round(8000 / hz), now8 = new Float32Array(10), whole = new Float32Array(10), ups = new Float32Array(480);
+  let n = 0, last = 0, quiet = 0, heard = 0, song = 0, hit = 0, mood = null, want = -1, wantAt = 0, turn = -1, turnAt = 0, peak = -90, now = -90;      // heard：聽了幾秒；song：這首歌聽了幾秒
+  const guess = logit => {
+    const top = Math.max(...logit), ex = Array.from(logit, v => Math.exp(v - top)), sum = ex.reduce((x, y) => x + y), P = MOOD_IDS.map(() => 0);
+    ex.forEach((v, i) => P[MOOD_IDS.indexOf(GENRE[i])] += v / sum);
+    // 慢歌：鼓點輕、又不是金屬那種一整片的吵，就把流行、搖滾、鄉村、爵士的份分給抒情
+    const calmly = Math.min(1, Math.max(0, (.74 - hit) / .1)) * Math.max(0, 1 - 4 * ex[6] / sum);
+    for (const m of ['pop', 'rock', 'country', 'jazz']) { const k = MOOD_IDS.indexOf(m), v = P[k] * calmly * .8; P[k] -= v; P[0] += v; }
+    return P;
+  };
   return {
-    get mood() { return mood; }, get p() { return P; },
+    get mood() { return mood; },
     /* 現在這段在整首歌裡算多激烈，0 到 1 */
     get drive() { return Math.min(1, Math.max(0, 1 + (now - peak + 2) / 12)); },
     push(d, t, ear) {
       const dt = Math.min(.1, Math.max(.001, t - last)); last = t;
       let e = 1e-12; for (let k = LO; k < HI; k++) e += 10 ** (Math.max(-120, d[k]) / 10);
       const all = 10 * Math.log10(e);
-      if (all < -72) { quiet += dt; if (quiet > 2.5 && heard) { heard = 0; want = null; peak = now = -90; } return; }        // 停了一陣子就當作換歌
-      quiet = 0; heard += dt; now = now < -89 ? all : now + (all - now) * dt / 1.5; peak = Math.max(peak - dt * .05, now);
+      if (all < -72) { quiet += dt; if (quiet > 2.5 && heard) { heard = song = 0; want = turn = -1; peak = now = -90; } return; }
+      if (quiet > .4 && song > 12) { song = 1; want = turn = -1; }          // 兩首歌中間的空檔：之前的印象只留一點點
+      quiet = 0; heard += dt; song += dt; now = now < -89 ? all : now + (all - now) * dt / 1.5; peak = Math.max(peak - dt * .05, now);
       if (!ear) return;
       ups[n++ % 480] = ear.up;
-      const a = Math.max(dt / 8, dt / (heard + .01)); for (let i = 0; i < 10; i++) logit[i] += (ear.genre[i] - logit[i]) * a;      // 看最近 8 秒左右的平均
-      if (heard < 5 || n % 30) return;
-      const top = Math.max(...logit), ex = logit.map(v => Math.exp(v - top)), sum = ex.reduce((x, y) => x + y); P = MOOD_IDS.map(() => 0); ex.forEach((v, i) => P[MOOD_IDS.indexOf(GENRE[i])] += v / sum);
-      // 慢歌：鼓點輕、又不是金屬那種一整片的吵，就把流行、搖滾、鄉村、爵士的份分給抒情
-      const hit = ups.slice(0, Math.min(n, 480)).sort()[Math.min(n, 480) * .97 | 0], calmly = Math.min(1, Math.max(0, (.74 - hit) / .1)) * Math.max(0, 1 - 4 * ex[6] / sum);
-      for (const m of ['pop', 'rock', 'country', 'jazz']) { const k = MOOD_IDS.indexOf(m), v = P[k] * calmly * .8; P[k] -= v; P[0] += v; }
-      const i = P.indexOf(Math.max(...P)), id = MOOD_IDS[i];
-      if (id === mood || (mood && P[i] < P[MOOD_IDS.indexOf(mood)] + .12)) { want = null; return; }          // 要明顯更像、而且持續一陣子，才換
-      if (want !== id) { want = id; wantAt = t; }
-      if (t - wantAt >= (mood ? 2 : .9) && t - moodAt > 6) { mood = id; moodAt = t; want = null; }
+      const a = Math.max(dt / 8, dt / (song + .01)), b = Math.max(dt / 300, dt / (song + .01));
+      for (let i = 0; i < 10; i++) { now8[i] += (ear.genre[i] - now8[i]) * a; whole[i] += (ear.genre[i] - whole[i]) * b; }
+      if (song < 7 || n % 30) return;
+      const up = ups.slice(0, Math.min(n, 480)).sort()[Math.min(n, 480) * .97 | 0]; hit = hit && song > 8 ? hit + (up - hit) * Math.max(.5 / 300, .5 / song) : up;
+      const P = guess(whole), F = guess(now8), i = P.indexOf(Math.max(...P)), f = F.indexOf(Math.max(...F)), cur = MOOD_IDS.indexOf(mood), early = song < 30;
+      if (mood && f !== cur && F[f] > .5 && F[cur] < .05) {
+        if (turn !== f) { turn = f; turnAt = t; }
+        if (t - turnAt > 15) { mood = MOOD_IDS[f]; whole.set(now8); song = 8; turn = want = -1; return; }
+      } else turn = -1;
+      if (i === cur || (mood && P[i] < P[cur] + (early ? .1 : .25))) { want = -1; return; }
+      if (want !== i) { want = i; wantAt = t; }
+      if (t - wantAt >= (!mood ? .9 : early ? 2 : 8)) { mood = MOOD_IDS[i]; want = -1; }
     }
   };
 }
@@ -1533,12 +1610,12 @@ function setBread(i) {
   if (!finalN) burst(stage.innerWidth / 2, stage.innerHeight * .36, 26, .45);
   if (done) $('layer').textContent = BREADS[bread].out;
 }
-const breadLabel = () => pick('breads', String(bread));
+const breadLabel = () => { pick('breads', String(bread)); $('breadName').textContent = BREADS[bread].name; };
 function nextBread() {
   setBread((bread + 1) % BREADS.length);
   $('bread').textContent = BREADS[bread].name; clearTimeout(nextBread.t); nextBread.t = setTimeout(() => $('bread').textContent = '換甜點', 1800);
 }
-$('breads').innerHTML = BREADS.map((b, i) => `<button data-v="${i}" title="${b.name}">${b.tag}</button>`).join('');
+$('breads').innerHTML = BREADS.map((b, i) => `<button data-v="${i}" title="${b.name}" aria-label="${b.name}"><canvas width="${ICON}" height="${ICON}"></canvas></button>`).join('');
 
 /* ---------- 陪伴：名字、番茄鐘、喝水與起身提醒、戳一下會回應。全部只存在這台電腦 ---------- */
 let asking = null, careAt = Date.now(), pokeAt = -1e9;
