@@ -1396,11 +1396,37 @@ function beatTracker(hz, ear) {                    // hz：每個頻率格的寬
 /* 這段音樂是什麼感覺。不是認歌，是神經網路聽音色和鼓點，猜十種曲風各有多像，再併成八種感覺 */
 const MOODS = {soft: '抒情', jazz: '爵士', pop: '流行', hip: '嘻哈', dance: '舞曲', rock: '搖滾', reggae: '雷鬼', country: '鄉村'}, MOOD_IDS = Object.keys(MOODS);
 const GENRE = ['jazz', 'soft', 'country', 'dance', 'hip', 'jazz', 'rock', 'pop', 'reggae', 'rock'];          // 藍調 古典 鄉村 迪斯可 嘻哈 爵士 金屬 流行 雷鬼 搖滾
-/* 幾乎每首歌從頭到尾都是同一種曲風，所以聽整首累積的印象：開頭半分鐘容易改口，之後要差很多才換。
-   例外是最近這段完全變了樣，而且撐了 15 秒：真的換了，從這裡重新聽起 */
+/* 換歌了嗎：拿最近 7 秒的音色，跟這首歌前面聽過的每一段比，全都不像就是換歌。一格是半秒；權重是用 80 首完整的歌調出來的 */
+function newSong() {
+  const W = [-.0926, 1.1208, .4195, 5.2482, 1.2294, .0193, .0632, 1.8537], N = 14; let H = [], low = 99, hot = 0, again = 0;
+  const far = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += (a[i] - b[i]) ** 2; return Math.sqrt(s / a.length); }, mid = a => a.sort((x, y) => x - y)[a.length >> 1];
+  const avg = (L, k) => { const o = new Float32Array(L[0][k].length); for (const r of L) for (let i = 0; i < o.length; i++) o[i] += r[k][i] / L.length; return o; };
+  return {
+    clear() { H = []; hot = again = 0; low = 99; },
+    push(x) {                                      // x：{all 音量, min 這格最小聲, l 曲風, s 頻帶}
+      if (x.all < -72) { low = Math.min(low, x.min); return false; }
+      const m = x.s.reduce((a, b) => a + b) / 24; H.push({...x, s: x.s.map(v => v - m), min: Math.min(x.min, low)}); low = 99; if (H.length > 374) H.shift();
+      const n = H.length - N; if (n < 36) return false;
+      const B = H.slice(n), A = H.slice(0, n), R = A.slice(-60), sB = avg(B, 's'), lB = avg(B, 'l'), sR = avg(R, 's'), a = new Float32Array(24), b = new Float32Array(10); let z = 0, ds = 99, dl = 99;
+      for (let i = 0; i < 24; i++) { let v = 0; for (const r of R) v += (r.s[i] - sR[i]) ** 2 / R.length; z += Math.abs(sB[i] - sR[i]) / (Math.sqrt(v) + 1) / 24; }
+      for (let j = 0; j < n; j++) {
+        for (let i = 0; i < 24; i++) a[i] += (A[j].s[i] - (j >= N ? A[j - N].s[i] : 0)) / N;
+        for (let i = 0; i < 10; i++) b[i] += (A[j].l[i] - (j >= N ? A[j - N].l[i] : 0)) / N;
+        if (j >= N - 1) { ds = Math.min(ds, far(a, sB)); dl = Math.min(dl, far(b, lB)); }
+      }
+      const dip = mid(A.slice(-30).map(r => r.all)) - Math.min(...B.map(r => r.min), ...A.slice(-4).map(r => r.min));
+      const f = [far(sB, sR), z, ds, dl, far(lB, avg(R, 'l')), dip, Math.abs(mid(B.map(r => r.all)) - mid(R.map(r => r.all))), Math.min(n, 360) / 360];
+      const need = again * Math.max(0, 1 - n / 240);                // 剛判過換歌的兩分鐘內保守一點，免得同一首歌一直重來
+      hot = f.reduce((t, v, i) => t + v * W[i], -8.4795) > need ? hot + 1 : 0; if (hot < 2) return false;
+      hot = 0; again = 4; H = B; return true;
+    }
+  };
+}
+/* 幾乎每首歌從頭到尾都是同一種曲風：剛開始半分鐘容易改口，之後要累積夠多證據才換；一發現換歌就重新聽起 */
 function moodSense(hz) {
-  const LO = Math.round(40 / hz), HI = Math.round(8000 / hz), now8 = new Float32Array(10), whole = new Float32Array(10), ups = new Float32Array(480);
-  let n = 0, last = 0, quiet = 0, heard = 0, song = 0, hit = 0, mood = null, want = -1, wantAt = 0, turn = -1, turnAt = 0, peak = -90, now = -90;      // heard：聽了幾秒；song：這首歌聽了幾秒
+  const LO = Math.round(40 / hz), HI = Math.round(8000 / hz), E = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 17, 20, 24, 29, 35, 42, 50, 60, 72, 86, 103, 123, 147, 171];
+  const ups = new Float32Array(480), near = new Float32Array(10), proof = new Float32Array(8), fresh = newSong(); let recent = [], box = null;
+  let n = 0, last = 0, quiet = 0, song = 0, hit = 0, mood = -1, peak = -90, now = -90, sm = 0;      // song：這首歌聽了幾秒；proof：像別種的證據
   const guess = logit => {
     const top = Math.max(...logit), ex = Array.from(logit, v => Math.exp(v - top)), sum = ex.reduce((x, y) => x + y), P = MOOD_IDS.map(() => 0);
     ex.forEach((v, i) => P[MOOD_IDS.indexOf(GENRE[i])] += v / sum);
@@ -1409,31 +1435,37 @@ function moodSense(hz) {
     for (const m of ['pop', 'rock', 'country', 'jazz']) { const k = MOOD_IDS.indexOf(m), v = P[k] * calmly * .8; P[k] -= v; P[0] += v; }
     return P;
   };
+  const half = x => {                              // 每半秒想一次
+    const up = ups.slice(0, Math.min(n, 480)).sort()[Math.min(n, 480) * .97 | 0], changed = fresh.push(x);
+    if (x.all < -72) return;
+    song += .5; recent.push(x.l); if (recent.length > 14) recent.shift();
+    if (changed) { song = 7; hit = up; proof.fill(0); near.fill(0); for (const l of recent) l.forEach((v, i) => near[i] += v / recent.length); peak = now; }
+    else { const a = Math.min(1, Math.max(.5 / 8, .5 / song)); x.l.forEach((v, i) => near[i] += (v - near[i]) * a); hit = hit ? hit + (up - hit) * Math.min(1, Math.max(.5 / 20, .5 / song)) : up; }
+    if (song < 6.5) return;
+    const P = guess(near), i = P.indexOf(Math.max(...P));
+    if (mood < 0) { mood = i; return; }
+    if (song < 30) { if (i !== mood && P[i] > P[mood] + (changed ? 0 : .1)) { mood = i; proof.fill(0); } return; }
+    for (let k = 0; k < 8; k++) proof[k] = k === mood ? 0 : Math.max(0, proof[k] + .5 * (Math.max(-2.5, Math.min(2.5, Math.log((P[k] + .01) / (P[mood] + .01)))) - 1));
+    const best = proof.indexOf(Math.max(...proof)); if (proof[best] > 40) { mood = best; proof.fill(0); }
+  };
   return {
-    get mood() { return mood; },
+    get mood() { return MOOD_IDS[mood] || null; },
     /* 現在這段在整首歌裡算多激烈，0 到 1 */
     get drive() { return Math.min(1, Math.max(0, 1 + (now - peak + 2) / 12)); },
     push(d, t, ear) {
       const dt = Math.min(.1, Math.max(.001, t - last)); last = t;
       let e = 1e-12; for (let k = LO; k < HI; k++) e += 10 ** (Math.max(-120, d[k]) / 10);
       const all = 10 * Math.log10(e);
-      if (all < -72) { quiet += dt; if (quiet > 2.5 && heard) { heard = song = 0; want = turn = -1; peak = now = -90; } return; }
-      if (quiet > .4 && song > 12) { song = 1; want = turn = -1; }          // 兩首歌中間的空檔：之前的印象只留一點點
-      quiet = 0; heard += dt; song += dt; now = now < -89 ? all : now + (all - now) * dt / 1.5; peak = Math.max(peak - dt * .05, now);
+      if (all < -72) { quiet += dt; if (quiet > 2.5 && song) { song = 0; recent = []; proof.fill(0); fresh.clear(); peak = now = -90; } }      // 停了一陣子：下一首從頭聽
+      else { quiet = 0; now = now < -89 ? all : now + (all - now) * dt / 1.5; peak = Math.max(peak - dt * .05, now); }
       if (!ear) return;
-      ups[n++ % 480] = ear.up;
-      const a = Math.max(dt / 8, dt / (song + .01)), b = Math.max(dt / 300, dt / (song + .01));
-      for (let i = 0; i < 10; i++) { now8[i] += (ear.genre[i] - now8[i]) * a; whole[i] += (ear.genre[i] - whole[i]) * b; }
-      if (song < 7 || n % 30) return;
-      const up = ups.slice(0, Math.min(n, 480)).sort()[Math.min(n, 480) * .97 | 0]; hit = hit && song > 8 ? hit + (up - hit) * Math.max(.5 / 300, .5 / song) : up;
-      const P = guess(whole), F = guess(now8), i = P.indexOf(Math.max(...P)), f = F.indexOf(Math.max(...F)), cur = MOOD_IDS.indexOf(mood), early = song < 30;
-      if (mood && f !== cur && F[f] > .5 && F[cur] < .05) {
-        if (turn !== f) { turn = f; turnAt = t; }
-        if (t - turnAt > 15) { mood = MOOD_IDS[f]; whole.set(now8); song = 8; turn = want = -1; return; }
-      } else turn = -1;
-      if (i === cur || (mood && P[i] < P[cur] + (early ? .1 : .25))) { want = -1; return; }
-      if (want !== i) { want = i; wantAt = t; }
-      if (t - wantAt >= (!mood ? .9 : early ? 2 : 8)) { mood = MOOD_IDS[i]; want = -1; }
+      if (all >= -72) ups[n++ % 480] = ear.up;
+      box ||= {at: t, c: 0, e: 0, min: 99, l: new Float64Array(10), b: new Float64Array(24)};
+      sm += (e - sm) * Math.min(1, dt / .05); box.min = Math.min(box.min, 10 * Math.log10(sm + 1e-12)); box.c++; box.e += e;
+      for (let i = 0; i < 10; i++) box.l[i] += ear.genre[i];
+      for (let i = 0; i < 24; i++) { let p = 0; for (let k = E[i]; k < E[i + 1]; k++) p += 10 ** (Math.max(-120, d[k]) / 10); box.b[i] += p / (E[i + 1] - E[i]); }
+      if (t - box.at < .5) return;
+      const c = box.c; half({all: 10 * Math.log10(box.e / c + 1e-12), min: box.min, l: Array.from(box.l, v => v / c), s: Array.from(box.b, v => 10 * Math.log10(v / c + 1e-12))}); box = null;
     }
   };
 }
