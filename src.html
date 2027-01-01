@@ -352,7 +352,7 @@ function rest(left) {
 }
 function unrest() { resting = sunny = false; $('me').textContent = ''; shown = ''; document.body.classList.remove('done'); mix(); }
 function setView(v) {
-  if (v === 'count' && to <= Date.now() && clockOn) { panel(false); return openSet(); }       // 沒有東西在倒數：直接問要倒數多久
+  if (v === 'count' && to <= Date.now() && clockOn) return openSet();       // 沒有東西在倒數：直接問要倒數多久
   localStorage.view = v; clockOn = v === 'clock'; tick(); viewLabel();
 }
 const viewLabel = () => pick('views', clockOn ? 'clock' : 'count');
@@ -1585,7 +1585,8 @@ function bump(u, d) {                              // 分鐘一次 5 分，對�
   if (u === 'h') HM[0] = (HM[0] + d + 24) % 24; else HM[1] = ((d > 0 ? Math.floor(HM[1] / 5) + 1 : Math.ceil(HM[1] / 5) - 1) * 5 + 60) % 60;
   showSet();
 }
-function openSet() { setKind('len'); dlg.showModal(); $('mm').focus(); $('mm').select(); }
+let fromPanel = false;                             // 從設定頁點進來的，取消就回到設定頁
+function openSet() { fromPanel = !$('panel').hidden; panel(false); setKind('len'); dlg.showModal(); $('mm').focus(); $('mm').select(); }
 $('kinds').onclick = e => { if (e.target.dataset.v) setKind(e.target.dataset.v); };
 $('wheel').onclick = e => { const b = e.target.dataset; if (b.u) bump(b.u, +b.d); };
 [['hh', 23, 'h'], ['mm', 59, 'm']].forEach(([id, max, u], i) => {
@@ -1596,7 +1597,9 @@ $('wheel').onclick = e => { const b = e.target.dataset; if (b.u) bump(b.u, +b.d)
   el.onwheel = e => { e.preventDefault(); roll += e.deltaY; if (Math.abs(roll) > 30) { bump(u, roll < 0 ? 1 : -1); roll = 0; } };
 });
 $('setForm').onsubmit = e => { e.preventDefault(); showSet(); if ($('go').disabled) return; unlock(); dlg.close(); pomo = null; dropAsk(); palLabel(); startCustom(endAt()); };
-$('cancel').onclick = () => dlg.close();
+const backOut = () => { dlg.close(); if (fromPanel) panel(true); };
+$('cancel').onclick = backOut;
+dlg.addEventListener('cancel', e => { e.preventDefault(); backOut(); });      // 按 Esc 也一樣
 function panel(open = $('panel').hidden) { $('panel').hidden = !open; $('more').setAttribute('aria-expanded', open); wake(); }
 $('ears').onclick = e => { const v = e.target.dataset.v; if (v === undefined || v === (mic?.kind || '')) return; v ? flipEar(v) : closeMic(); };
 $('moods').onclick = e => { if (e.target.dataset.v !== undefined) setMood(e.target.dataset.v); };
@@ -1609,7 +1612,7 @@ $('looks').onclick = e => { const b = e.target.closest('button'); if (b) chooseL
 $('views').onclick = e => { if (e.target.dataset.v) setView(e.target.dataset.v); };
 $('ovens').onclick = e => { const v = e.target.dataset.v; if (v !== undefined && !!v !== ovenOn) { flipOven(); labels(); } };
 cv.addEventListener('pointerdown', () => { if (!$('panel').hidden) panel(false); });
-const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: () => { panel(false); openSet(); }, full: toggle, pip: togglePip, pomo: () => startPomo(pomo ? 0 : +localStorage.pomo || 25), snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
+const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: openSet, full: toggle, pip: togglePip, pomo: () => startPomo(pomo ? 0 : +localStorage.pomo || 25), snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
 for (const id in act) if ($(id)) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
 function onKey(e, small) {                         // small：在子母畫面裡按的，只留用得到的幾個
   if (dlg.open || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
