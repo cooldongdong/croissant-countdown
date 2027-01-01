@@ -9,7 +9,7 @@ def face(name, family, weight, text):
     b = base64.b64encode(get(urls[0])).decode()
     return f'@font-face{{font-family:"{name}";font-weight:{weight};src:url(data:font/woff2;base64,{b}) format("woff2")}}'
 body = re.sub(r'/\*.*?\*/', '', src[src.index('<body>'):], flags=re.S)
-han = ''.join(sorted(set(re.findall(r'[\u3000-\u9fff\uff00-\uffef]', body)))) + '0123456789 '
+han = ''.join(sorted(set(re.findall(r'[\u3000-\u9fff\uff00-\uffef]', body)))) + '0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
 D = '0123456789:'
 fonts = '\n'.join([face('KS Digits', 'Bagel+Fat+One', 400, D), face('KS Sans', 'Noto+Sans+TC:wght@900', 900, han),
     face('KS Soft', 'Noto+Sans+TC:wght@500', 500, han), face('KS Serif', 'Noto+Serif+TC:wght@500', 500, han),

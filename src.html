@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>跨松倒數</title>
+<title>可頌倒數</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥐</text></svg>">
 <style>
 /*FONTS*/
@@ -71,10 +71,10 @@ body.final #note{opacity:0}
 #panel .row button{border-radius:99px;box-shadow:inset 0 0 0 2px var(--blue)}
 #panel button:focus-visible{outline:3px solid #e2952f;outline-offset:2px}
 /* 兩頁疊在同一格，換頁時面板高度不變 */
-#tabs{display:flex;gap:22px;margin:-4px 0 14px}
-#panel #tabs button{height:36px;font-size:20px;border-radius:0;opacity:.45;box-shadow:none}
-#panel #tabs button:hover{background:none;opacity:.8}
-#panel #tabs button[aria-pressed=true]{opacity:1;box-shadow:inset 0 -3px var(--blue)}
+.tabs{display:flex;gap:22px;margin:-4px 0 14px}
+#panel .tabs button,#dlg .tabs button{height:36px;font-size:20px;border-radius:0;opacity:.45;box-shadow:none}
+#panel .tabs button:hover,#dlg .tabs button:hover{background:none;opacity:.8}
+#panel .tabs button[aria-pressed=true],#dlg .tabs button[aria-pressed=true]{opacity:1;box-shadow:inset 0 -3px var(--blue)}
 #panes{display:grid}
 .pane{grid-area:1/1}
 .pane:not(.on){visibility:hidden}
@@ -88,22 +88,56 @@ body:not(.ear) .live{opacity:.4}
 body.out #away{display:grid}
 body.pip header,body.pip #dot{display:none}
 body.pip #dough{cursor:grab}
-body.pip #clock:not(.final){justify-content:center;padding:0;bottom:5vh;font-size:min(16.5vw,22vh)}
-body.pip #clock.big{font-size:min(25vw,27vh)}
-#dlg{margin:auto;border:0;border-radius:28px;padding:32px;width:min(520px,calc(100vw - 32px));background:var(--ink);color:var(--blue);font-family:inherit;font-weight:900}
-#dlg::backdrop{background:#0b1c6e99}
-#dlg h2{font-size:26px;margin:0 0 14px}
-#dlg form,#dlg #quick,#dlg #foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#dlg #quick{margin:12px 0 30px}
-#dlg #foot{justify-content:space-between;margin-top:14px}
-#dlg label{display:flex;align-items:center;gap:8px;font-size:18px}
-#dlg input{font:inherit;font-size:26px;color:inherit;background:#fff;border:2px solid var(--blue);border-radius:14px;padding:6px 10px;height:52px}
-#dlg input[type=number]{width:84px}
-#dlg button{font:inherit;font-size:17px;border:2px solid var(--blue);border-radius:99px;padding:0 18px;height:44px;background:none;color:var(--blue);cursor:pointer}
-#dlg form button{background:var(--blue);color:var(--ink);height:52px;margin-left:auto}
-#dlg button:hover{background:var(--butter);color:var(--blue)}
-#dlg :focus-visible{outline:3px solid #e2952f;outline-offset:2px}
-#err{color:#b3261e;font-size:16px;min-height:1.5em;margin-top:10px}
+body.pip #clock:not(.final){left:10px;right:auto;bottom:10px;padding:0 9px;height:30px;align-items:center;border-radius:10px;font-size:20px;background:color-mix(in srgb,var(--page) 78%,transparent)}
+body.pip #clock:not(.final) span.c{transform:none}
+body.pip #mini{position:fixed;right:10px;bottom:10px;display:flex;gap:6px;opacity:0;transition:opacity .2s}
+body.pip:hover #mini,body.pip #mini:focus-within{opacity:1}
+body.pip.final #mini{display:none}
+#mini button{width:34px;height:34px;padding:7px;border:0;border-radius:50%;cursor:pointer;color:var(--page);background:var(--on)}
+#mini svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.pip #say{left:10px;right:10px;top:10px;max-width:none;transform:none;border-radius:16px;padding:10px 12px;font-size:15px;text-align:left;box-shadow:0 4px 18px #0003}
+body.pip #say div{justify-content:flex-start;margin-top:8px}
+body.pip #say button{height:32px;font-size:14px;padding:0 13px}
+#dlg{margin:auto;border:0;border-radius:30px;padding:26px 30px 28px;width:min(400px,calc(100vw - 32px));background:var(--ink);color:var(--blue);font-family:inherit;font-weight:inherit}
+#dlg::backdrop{background:color-mix(in srgb,var(--blue) 55%,#0008)}
+#dlg button{font:inherit;font-size:16px;height:44px;padding:0;border:0;border-radius:99px;background:none;color:inherit;cursor:pointer}
+#wheel{display:grid;grid-template-columns:1fr 34px 1fr;justify-items:center;align-items:center}
+#wheel input{width:100%;height:104px;padding:0;border:0;border-radius:22px;text-align:center;background:color-mix(in srgb,var(--blue) 9%,transparent);color:inherit;font:400 76px/1 var(--digits,"KS Digits"),system-ui,sans-serif;caret-color:transparent}
+#wheel input::selection{background:none}
+#wheel input:focus{outline:3px solid var(--blue)}
+#wheel b{font:400 56px/1 var(--digits,"KS Digits"),system-ui,sans-serif;color:var(--accent,inherit)}
+#wheel button{width:100%;position:relative;opacity:.55}
+#wheel button:hover{opacity:1}
+#wheel button::before{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;border:solid currentColor;border-width:3px 0 0 3px;border-radius:2px;transform:translate(-50%,-25%) rotate(45deg)}
+#wheel button.dn::before{transform:translate(-50%,-75%) rotate(225deg)}
+#when{text-align:center;font-size:17px;line-height:26px;height:26px;margin:4px 0 16px}
+#quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:20px}
+#dlg #quick button{height:38px;font-size:15px;background:color-mix(in srgb,var(--blue) 9%,transparent)}
+#dlg #quick button:hover{background:color-mix(in srgb,var(--blue) 18%,transparent)}
+#foot{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+#dlg #go{background:var(--blue);color:var(--ink);height:50px;font-size:18px}
+#dlg #go:disabled{opacity:.35;cursor:default}
+#dlg #cancel{height:50px}
+#dlg button:focus-visible{outline:3px solid #e2952f;outline-offset:2px}
+/* 名字用系統字，免得有的字有收進字型、有的沒有 */
+#me,#name{font-family:"PingFang TC","Noto Sans TC",system-ui,sans-serif}
+#name{width:100%;height:46px;margin-bottom:18px;padding:0 16px;border:0;border-radius:16px;font-size:17px;font-weight:600;background:color-mix(in srgb,var(--blue) 11%,transparent);color:inherit}
+#name::placeholder{color:inherit;opacity:.4}
+#name:focus{outline:2px solid var(--blue)}
+#bakes,#cups,#moves{float:right}
+/* 甜點說的話 */
+#say{position:fixed;z-index:1;left:calc(50% + min(21vw,38vh));top:24vh;max-width:min(260px,calc(100vw - 24px));padding:14px 18px;border-radius:22px 22px 22px 5px;background:var(--ink);color:var(--blue);font-size:18px;line-height:1.5;opacity:0;translate:0 8px;pointer-events:none;transition:opacity .25s,translate .25s}
+.done #say{background:#fffdf6}
+#say.on{opacity:1;translate:0 0}
+#say.ask{pointer-events:auto}
+#say div{display:none;gap:8px;margin-top:10px}
+#say.ask div{display:flex}
+#say button{height:38px;padding:0 16px;border:0;border-radius:99px;font:inherit;font-size:15px;white-space:nowrap;cursor:pointer;color:inherit;background:color-mix(in srgb,var(--blue) 11%,transparent)}
+#say button[data-a=yes]{background:var(--blue);color:var(--ink)}
+body.final #say{display:none}
+@media (min-aspect-ratio:5/4){body[data-look=wabi]:not(.pip) #say{left:calc(60% + min(18vw,34vh))}}
+@media (max-width:900px),(max-aspect-ratio:1/1){#say{left:50%;top:132px;transform:translateX(-50%);border-radius:22px;text-align:center}#say div{justify-content:center}}
+#mini{display:none}
 @media (max-width:900px){#tools{--w:min(84px,21vw);gap:6px}#tools:has(#pip:not([hidden])){--w:min(84px,17vw)}#tools button{font-size:15px}
 #tools,#dot{top:92px}#note,#snd:not(.urgent){top:124px}#panel{top:126px;right:50%;transform:translateX(50%)}}
 @media (max-height:670px){#panel{padding:12px 18px}#panel .seg{margin-bottom:7px;padding:3px}#panel h2{margin-bottom:2px;font-size:14px}#panel button{height:30px}}
@@ -144,18 +178,24 @@ body:not(.awake) #dough{cursor:none}
 <body>
 <i id="disc" aria-hidden="true"></i><i id="shade" aria-hidden="true"></i>
 <canvas id="dough" aria-hidden="true"></canvas>
-<header><p id="line"></p><p id="layer"></p></header>
+<header><p><span id="me"></span><span id="line"></span></p><p id="layer"></p></header>
 <div id="clock" role="timer"></div>
 <canvas id="flakes" aria-hidden="true"></canvas>
-<dialog id="dlg" aria-labelledby="dlgT">
-<h2 id="dlgT">要烤多久？</h2>
-<form id="fLen"><label><input id="hh" type="number" min="0" max="99" value="0" inputmode="numeric">小時</label><label><input id="mm" type="number" min="0" max="59" value="30" inputmode="numeric">分鐘</label><button>開始倒數</button></form>
-<div id="quick"><button data-m="5">5 分鐘</button><button data-m="10">10 分鐘</button><button data-m="30">30 分鐘</button><button data-m="60">1 小時</button></div>
-<h2>或是，幾點出爐？</h2>
-<form id="fAt"><input id="at" type="time" required aria-label="出爐時間"><button>倒數到這時候</button></form>
-<p id="err" role="alert"></p>
-<div id="foot"><button id="ny">回到跨年倒數</button><button id="cancel">取消</button></div>
+<dialog id="dlg" aria-label="設定倒數">
+<form id="setForm">
+<div id="kinds" class="tabs"><button type="button" data-v="len">倒數多久</button><button type="button" data-v="at">幾點出爐</button></div>
+<div id="wheel">
+<button type="button" data-u="h" data-d="1" aria-label="小時加一"></button><span></span><button type="button" data-u="m" data-d="1" aria-label="分鐘加五"></button>
+<input id="hh" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="小時"><b>:</b><input id="mm" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="分鐘">
+<button type="button" class="dn" data-u="h" data-d="-1" aria-label="小時減一"></button><span></span><button type="button" class="dn" data-u="m" data-d="-1" aria-label="分鐘減五"></button>
+</div>
+<p id="when" role="status"></p>
+<div id="quick"><button type="button"></button><button type="button"></button><button type="button"></button><button type="button"></button></div>
+<div id="foot"><button type="button" id="cancel">取消</button><button id="go">開始</button></div>
+</form>
 </dialog>
+<div id="say" role="status"><p></p><div><button data-a="yes"></button><button data-a="later"></button></div></div>
+<div id="mini"><button data-a="bread" title="換甜點"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.5M20 13a8 8 0 0 1-14 4.5M18 2.5v4.2h-4.2M6 21.500v-4.200h4.200"/></svg></button><button data-a="pomo" title="番茄鐘"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.600 1.600M9.500 2.500h5"/></svg></button></div>
 <i id="dot" aria-hidden="true"></i>
 <p id="away">甜點在子母畫面裡陪你</p>
 <button id="snd">點一下開啟聲音</button>
@@ -168,8 +208,18 @@ body:not(.awake) #dough{cursor:none}
 <button id="full" title="全螢幕（F）">全螢幕</button>
 </div>
 <section id="panel" aria-label="設定" hidden>
-<div id="tabs" role="tablist"><button role="tab" data-v="room">外觀</button><button role="tab" data-v="music">音樂</button></div>
+<div id="tabs" class="tabs"><button data-v="pal">陪伴</button><button data-v="room">外觀</button><button data-v="music">音樂</button></div>
 <div id="panes">
+<div class="pane" id="pal">
+<h2><label for="name">怎麼叫你</label></h2>
+<input id="name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="你的名字">
+<h2>番茄鐘<span id="bakes"></span></h2>
+<div class="seg" id="pomos" title="開始或停止（R）"><button data-v="">關</button><button data-v="25" title="專注 25 分鐘，休息 5 分鐘">25 分鐘</button><button data-v="50" title="專注 50 分鐘，休息 10 分鐘">50 分鐘</button></div>
+<h2>提醒喝水<span id="cups"></span></h2>
+<div class="seg" id="waters"><button data-v="">關</button><button data-v="30">30 分</button><button data-v="60">60 分</button><button data-v="90">90 分</button></div>
+<h2>提醒起身<span id="moves"></span></h2>
+<div class="seg" id="sits"><button data-v="">關</button><button data-v="30">30 分</button><button data-v="60">60 分</button><button data-v="90">90 分</button></div>
+</div>
 <div class="pane" id="room">
 <h2>風格</h2>
 <div class="seg swatch" id="looks" title="切換（P）"></div>
@@ -193,7 +243,7 @@ body:not(.awake) #dough{cursor:none}
 </section>
 <script>
 /* 要改倒數終點就改這裡，或在網址加 ?to=2026-12-31T22:00
-   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、S 設定、O 烤箱聲、K 倒數或時鐘、P 風格、W 子母畫面、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、0 1 2 4 一小節跳幾下、↑↓ 靈敏度、←→ 延後或提早、空白鍵 跟拍（連按 8 下校正）、T 設定時間。倒數聲沒有開關，一定會響 */
+   彩排：按 D，或網址加 ?demo=15。快捷鍵：F 全螢幕、S 設定、O 烤箱聲、K 倒數或時鐘、P 風格、W 子母畫面、R 番茄鐘、B 換麵包、C 聽電腦、M 聽現場、G 鎖定曲風、0 1 2 4 一小節跳幾下、↑↓ 靈敏度、←→ 延後或提早、空白鍵 跟拍（連按 8 下校正）、T 設定時間。倒數聲沒有開關，一定會響 */
 const DEFAULT_TO = '2027-01-01T00:00:00+08:00';
 const BAKE_HOURS = 12;          // 終點前幾小時開始發酵
 
@@ -208,8 +258,8 @@ try {                                              // 自訂的倒數會記住�
   if (!q.has('to') && !q.has('demo') && c.to > Date.now()) { to = c.to; bakeMs = c.to - c.from; custom = true; }
 } catch {}
 let isNewYear = !q.has('to') && !custom;
-/* 時鐘：不倒數的時候陪在旁邊報時。選過就照選的；沒選過的話，跨年過了一天就自動變時鐘 */
-const wantClock = () => localStorage.view ? localStorage.view === 'clock' : Date.now() > NEW_YEAR + 864e5;
+/* 時鐘：不倒數的時候陪在旁邊報時。選過就照選的；沒選過的話，跨年過了就是時鐘 */
+const wantClock = () => Date.now() > NEW_YEAR || localStorage.view === 'clock';
 let clockOn = !custom && !q.has('to') && !q.has('demo') && wantClock(), resting = false, sunny = false;
 const els = {}, $ = id => els[id] ??= document.getElementById(id);      // 記住元素，搬到子母畫面之後還找得到
 let stage = window;                                // 甜點現在在哪個視窗
@@ -234,6 +284,9 @@ function setLook(v) {
   if (typeof pick === 'function') pick('looks', v);
 }
 const heatOf = n => L.hot ? `color-mix(in oklab, ${L.hot} ${(11 - n) * 10}%, var(--blue))` : HEAT[n - 1];
+let myName = localStorage.name || '', pomo = null, today = {d: '', bakes: 0, water: 0, sit: 0};      // pomo：{len 分鐘, phase, end}
+try { today = {...today, ...JSON.parse(localStorage.today)}; } catch {}
+try { const p = JSON.parse(localStorage.pomoNow); if (p?.end > Date.now() && !custom && clockOn) pomo = p; } catch {}            // 重新整理也接得回來
 /* 可以烤的東西。要加新的，在 shader 的 shape() 加一種造型。steps：發酵、膨脹、上色、收尾時寫什麼；out：出爐 */
 const BREADS = [
   {name: '可頌', tag: '可頌', zoom: 1, wide: 1, foot: 0.9, steps: ['麵團發酵中', '奶油融化，層層撐開', '烤上色中', '快出爐了'], out: '外酥內軟'},
@@ -265,15 +318,18 @@ function setFinal(n) {
 const HELLO = [[5, '夜深了，早點休息'], [11, '早安'], [14, '午安'], [18, '下午茶時間'], [23, '晚上好'], [24, '夜深了，早點休息']];
 /* 時鐘畫面：白天奶油黃，晚上藍色。有倒數在背後跑的話，最後 13 秒會自己切回去，播完再回來 */
 function rest(left) {
-  const d = new Date(), h = d.getHours(), p = n => String(n).padStart(2, '0'), day = h >= 6 && h < 18;
+  const d = new Date(), h = d.getHours(), p = n => String(n).padStart(2, '0'), day = pomo ? pomo.phase !== 'focus' : h >= 6 && h < 18;      // 番茄鐘：專注是深色，休息是淺色
   if (!resting || day !== sunny) {
     resting = true; done = false; sunny = day; setFinal(0); document.body.classList.toggle('done', day); mix();
   }
-  setClock(`${p(h)}:${p(d.getMinutes())}`, 'big'); document.title = shown;
-  $('line').textContent = left > 0 && custom ? `再 ${left > 5400e3 ? Math.round(left / 3600e3) + ' 小時' : Math.ceil(left / 60e3) + ' 分鐘'}${BREADS[bread].name}出爐` : HELLO.find(x => h < x[0])[1];
-  $('layer').textContent = `${d.getMonth() + 1} 月 ${d.getDate()} 日 星期${'日一二三四五六'[d.getDay()]}`;
+  const wait = pomo ? Math.max(0, Math.ceil((pomo.end - Date.now()) / 1000)) : 0;
+  setClock(pomo ? `${p(wait / 60 | 0)}:${p(wait % 60)}` : `${p(h)}:${p(d.getMinutes())}`, 'big'); document.title = pomo ? `${shown} ${pomo.phase === 'focus' ? '專注' : '休息'}` : shown;
+  const busy = left > 0 && custom; $('me').textContent = myName && !busy && pomo?.phase !== 'focus' ? myName + '，' : '';
+  $('line').textContent = pomo ? {focus: `專注中，第 ${today.bakes + 1} 顆`, rest: '休息一下', wait: '休息好了嗎'}[pomo.phase]
+    : busy ? `再 ${left > 5400e3 ? Math.round(left / 3600e3) + ' 小時' : Math.ceil(left / 60e3) + ' 分鐘'}${BREADS[bread].name}出爐` : HELLO.find(x => h < x[0])[1];
+  $('layer').textContent = pomo ? pomo.phase === 'focus' ? stepOf(progress()) : `今天烤好 ${today.bakes} 顆` : `${d.getMonth() + 1} 月 ${d.getDate()} 日 星期${'日一二三四五六'[d.getDay()]}`;
 }
-function unrest() { resting = sunny = false; shown = ''; document.body.classList.remove('done'); mix(); }
+function unrest() { resting = sunny = false; $('me').textContent = ''; shown = ''; document.body.classList.remove('done'); mix(); }
 function setView(v) {
   if (v === 'count' && to <= Date.now() && clockOn) { panel(false); return openSet(); }       // 沒有東西在倒數：直接問要倒數多久
   localStorage.view = v; clockOn = v === 'clock'; tick(); viewLabel();
@@ -298,14 +354,14 @@ function tick() {
     setClock(isNewYear ? '2027' : '00:00', 'big');
     if (left < -(TRACK - LEAD) * 1000) {                // 配樂播完：彩排或自訂倒數就回到原本的倒數
       if (rehearsing) endRehearsal(); else if (custom && Date.now() < NEW_YEAR) newYear();
-      else if (custom && wantClock()) { localStorage.removeItem('custom'); custom = false; clockOn = true; viewLabel(); }
+      else if (Date.now() > NEW_YEAR) { localStorage.removeItem('custom'); custom = false; clockOn = true; viewLabel(); }
     }
     return;
   }
   const s = Math.ceil(left / 1000), p = n => String(n).padStart(2, '0');
   if (s <= 10) { setClock(String(s), 'final'); setFinal(s); }
   else { setFinal(0); setClock([s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(p).join(':'), ''); }
-  document.title = shown + ' 跨松倒數';
+  document.title = `${shown} ${isNewYear ? '跨年倒數' : BREADS[bread].name + '出爐'}`;
   $('line').textContent = `${BREADS[bread].name}出爐，${isNewYear ? '就是 2027' : '就收工'}`;
   $('layer').textContent = left > bakeMs ? '麵團休息中' : `${stepOf(progress())} ${Math.floor(progress() * 100)}%`;
 }
@@ -332,7 +388,7 @@ function reset(t) {
   to = t; done = resting = sunny = false; silence(); clearAmbience(); phrase = 0; bits = []; fx.clearRect(0, 0, fc.width, fc.height);
   document.body.classList.remove('done'); setFinal(0); mix(); tick();
 }
-const progress = () => resting ? 1 : Math.min(1, Math.max(0, 1 - (to - Date.now()) / bakeMs));
+const progress = () => resting ? pomo?.phase === 'focus' ? Math.min(1, Math.max(0, 1 - (pomo.end - Date.now()) / (pomo.len * 60e3))) :  1 : Math.min(1, Math.max(0, 1 - (to - Date.now()) / bakeMs));
 
 /* ---------- 可頌：網格在 shader 裡捏出來 ---------- */
 const cv = $('dough'), gl = cv.getContext('webgl2', {alpha: true, antialias: true, premultipliedAlpha: true});
@@ -522,12 +578,13 @@ function draw(now) {
   }
   const live = {...groove(now)};                     // 跟著拍子跳
   for (const k of ['pop', 'hop', 'roll', 'sq', 'x', 'nod']) live[k] *= L.move;
+  const poked = (now - pokeAt) / 1000; if (poked < 1.2 && !calm) { const w = Math.exp(-poked * 4.5); live.sq += .24 * w * Math.cos(poked * 17); live.roll += .10 * w * Math.sin(poked * 13); }
   pop += live.pop;
   const sw = Math.min(1, (now - breadAt) / 520);     // 換麵包：彈出來
   if (sw < 1 && !calm) { pop *= 1 - Math.pow(1 - sw, 3) * .75 + .16 * Math.sin(Math.PI * sw); spin += (1 - Math.pow(1 - sw, 3)) * 6.28318; }
   const asp = stage.innerWidth / stage.innerHeight, tall = asp < .8;
-  const size = (tall ? .56 * asp : stage === window ? Math.min(.60, .42 * asp) : Math.min(.62, .50 * asp)) * (stage === window ? L.size : Math.max(.88, L.size)) * pop, mini = tall ? .20 * asp : Math.min(.155, .125 * asp);
-  const ground = (tall ? .22 : .27) + L.y, home = ground + k * .012 * L.move * Math.sin(t * .8) + live.hop, mid = tall || stage !== window ? 0 : L.x;
+  const size = (tall ? .56 * asp : stage === window ? Math.min(.60, .42 * asp) : Math.min(.80, .66 * asp) / Math.max(1, BREADS[bread].wide * 1.14)) * (stage === window ? L.size : 1) * pop, mini = tall ? .20 * asp : Math.min(.155, .125 * asp);
+  const ground = stage !== window ? .08 : (tall ? .22 : .27) + L.y, home = ground + k * .012 * L.move * Math.sin(t * .8) + live.hop, mid = tall || stage !== window ? 0 : L.x;
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.uniform1f(U.T, t); gl.uniform1f(U.SA, L.sat); gl.uniform1f(U.GL, L.gloss);
   const day = done || sunny ? 1 : 0, dots = L.bits ? [rgb(L.bits[0]), rgb(L.bits[1]), rgb(L.bits[0])] : [[1, .95, .7], [1, .82, .15], [.25, .45, 1]];
@@ -778,7 +835,7 @@ let ac, oven, playing = null, ovenOn = localStorage.ovenOn === '1';
 function unlock() {                                // 瀏覽器規定：要先有人點過或按過鍵才准出聲
   if (!ac) {
     ac = new AudioContext(); ac.onstatechange = labels;
-    const lim = master(ac);
+    const lim = ac.out = master(ac);
     oven = ac.createGain(); oven.gain.value = 0;
     oven.connect(lim);
     mix();
@@ -1341,9 +1398,9 @@ function groove(now) {
     if (f < 1) for (const k in o) o[k] *= f;
     return o;
   }
-  if (!mic) return done || resting ? solo(now) : STILL;
+  if (!mic) return done || (resting && pomo?.phase !== 'focus') ? solo(now) : STILL;      // 專注的時候安靜陪著
   const b = mic.beat, since = (now - hitAt) / 1000, d = hitPow * Math.exp(-since * 7), sync = b.locked && b.period;
-  if (!sync && since > 2.5) return resting ? solo(now) : STILL;          // 沒音樂就回到慢慢飄；時鐘畫面就自己輕輕動
+  if (!sync && since > 2.5) return resting && pomo?.phase !== 'focus' ? solo(now) : STILL;          // 沒音樂就回到慢慢飄；時鐘畫面就自己輕輕動
   const mood = moodNow(), n = sync ? stride() : 1, ph = sync ? Math.min(1, Math.max(0, 1 - (b.next - now / 1000 - lead) / b.period)) : Math.min(1, since / .45);
   const B = sync ? (b.beat - b.one + ph) / n : beatN + ph;
   const jumped = smooth.out && Math.abs(B - smooth.B) > .3; smooth.B = B;                          // 換跳法或重新對拍的瞬間：記下差多少，用 0.35 秒滑過去
@@ -1372,8 +1429,86 @@ function nextBread() {
 }
 $('breads').innerHTML = BREADS.map((b, i) => `<button data-v="${i}" title="${b.name}">${b.tag}</button>`).join('');
 
+/* ---------- 陪伴：名字、番茄鐘、喝水與起身提醒、戳一下會回應。全部只存在這台電腦 ---------- */
+let asking = null, careAt = Date.now(), pokeAt = -1e9;
+const you = t => myName ? `${myName}，${t}` : t;
+const CARE = {
+  water: {every: +localStorage.water || 0, due: 0, seg: 'waters', count: 'cups', unit: '杯', say: ['喝口水吧', '該補水了', '水杯還有水嗎？'], yes: '喝了', thanks: ['舒服多了吧', '好棒，繼續保持']},
+  sit: {every: +localStorage.sit || 0, due: 0, seg: 'sits', count: 'moves', unit: '次', say: ['坐很久了，站起來動一動', '伸個懶腰吧', '去窗邊看看遠方'], yes: '動過了', thanks: ['筋骨鬆開了', '歡迎回來']}
+};
+const any = a => a[Math.random() * a.length | 0], later = (r, min) => r.due = Date.now() + min * 60e3;
+function saveToday() { localStorage.today = JSON.stringify(today); palLabel(); }
+function palLabel() {
+  if (today.d !== new Date().toDateString()) today = {d: new Date().toDateString(), bakes: 0, water: 0, sit: 0};
+  localStorage.pomoNow = JSON.stringify(pomo); pick('pomos', pomo ? String(pomo.len) : ''); $('bakes').textContent = today.bakes ? `今天 ${today.bakes} 顆` : '';
+  for (const k in CARE) { const r = CARE[k]; pick(r.seg, r.every ? String(r.every) : ''); $(r.count).textContent = today[k] ? `今天 ${today[k]} ${r.unit}` : ''; }
+}
+/* 說話：沒有按鈕的自己會消失；有按鈕的會等人回答 */
+function say(text, ask) {
+  if (asking && !ask) return;
+  asking = ask || null; const box = $('say'), [yes, no] = box.querySelectorAll('button');
+  box.querySelector('p').textContent = text; if (ask) { yes.textContent = ask.yes; no.textContent = ask.no; }
+  box.classList.toggle('ask', !!ask); box.classList.add('on'); clearTimeout(say.t);
+  if (!ask) say.t = setTimeout(() => { box.classList.remove('on'); }, 2600);
+  else { chime(); pokeAt = performance.now(); if (document.hidden && stage === window && window.Notification?.permission === 'granted') { const n = new Notification(text, {tag: 'croissant'}); n.onclick = () => { focus(); n.close(); }; } }
+}
+$('say').onclick = e => {
+  const a = e.target.dataset.a, q = asking; if (!a || !q) return;
+  asking = null; $('say').classList.remove('on', 'ask'); q[a === 'yes' ? 'onYes' : 'onNo']();
+};
+function cheer(text) { pokeAt = performance.now(); if (!finalN) burst(stage.innerWidth / 2, stage.innerHeight * .4, 30, .45); say(text); }
+function chime() {
+  if (ac?.state !== 'running') return;
+  [[76, 0], [83, .16]].forEach(([m, t]) => tone(ac, ac.out, ac.currentTime + .03 + t, hz(m), 1.4, .13));
+}
+function startPomo(len) {
+  if (!len) { pomo = null; dropAsk(); } else {
+    if (custom) { localStorage.removeItem('custom'); custom = false; to = baseTo = Math.min(to, Date.now() - 864e5); }                     // 一次只烤一件事
+    pomo = {len, phase: 'focus', end: Date.now() + len * 60e3}; localStorage.pomo = len; clockOn = true; dropAsk(); viewLabel();
+  }
+  palLabel(); tick();
+}
+function dropAsk() { asking = null; $('say').classList.remove('on', 'ask'); }
+function nextPhase() {
+  const len = pomo.len;
+  if (pomo.phase === 'focus') {
+    today.bakes++; Object.assign(pomo, {phase: 'rest', end: Date.now() + len / 5 * 60e3}); saveToday(); chime(); tick(); cheer(you(`第 ${today.bakes} 顆出爐了，休息 ${len / 5} 分鐘`));
+    for (const k in CARE) if (CARE[k].every) CARE[k].due = Date.now() + 6e3;      // 專注時不打擾，休息一開始再一起提醒
+  } else { pomo.phase = 'wait'; say(you('休息好了嗎？'), {yes: '再烤一顆', no: '收工', onYes: () => startPomo(len), onNo: () => { startPomo(0); say('辛苦了'); }}); }
+}
+function care() {
+  const now = Date.now(), slept = now - careAt > 600e3; careAt = now;
+  if (today.d !== new Date().toDateString()) palLabel();
+  if (slept) { for (const k in CARE) later(CARE[k], CARE[k].every); if (pomo?.phase === 'focus' && now > pomo.end) startPomo(0); }         // 電腦睡過了，代表人也離開過
+  if (pomo && pomo.phase !== 'wait' && now >= pomo.end) return nextPhase();
+  if (asking || finalN || done || pomo?.phase === 'focus') return;
+  for (const k in CARE) {
+    const r = CARE[k]; if (!r.every || now < r.due) continue;
+    return say(you(any(r.say)), {yes: r.yes, no: '等一下', onYes: () => { today[k]++; later(r, r.every); saveToday(); cheer(any(r.thanks)); }, onNo: () => later(r, 10)});
+  }
+}
+function setCare(k, v) {
+  const r = CARE[k]; r.every = +v; localStorage[k] = v; later(r, r.every); dropAsk(); palLabel();
+  if (v && window.Notification?.permission === 'default') Notification.requestPermission().catch(() => {});      // 分頁藏起來時才用得到
+}
+for (const k in CARE) { later(CARE[k], CARE[k].every); $(CARE[k].seg).onclick = e => { const v = e.target.dataset.v; if (v !== undefined) setCare(k, v); }; }
+$('pomos').onclick = e => { const v = e.target.dataset.v; if (v !== undefined) startPomo(+v); };
+$('name').value = myName; $('name').oninput = e => { myName = e.target.value.trim(); localStorage.name = myName; tick(); };
+$('name').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.target.blur(); if (myName) cheer(`嗨，${myName}`); } };
+/* 戳一下 */
+const POKE = ['嘿', '我在', '輕一點，會掉屑', '今天也辛苦了', '慢慢來', '聞到香味了嗎'];
+let downAt = null;
+cv.addEventListener('pointerdown', e => { downAt = $('panel').hidden ? [e.clientX, e.clientY, performance.now()] : null; });
+cv.addEventListener('pointerup', e => {
+  if (!downAt || finalN || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6 || performance.now() - downAt[2] > 400) return;
+  pokeAt = performance.now(); burst(e.clientX, e.clientY, 14, .3); say(Math.random() < .35 ? you('我在') : any(POKE));
+});
+// 分頁藏起來時，一般的計時器會被瀏覽器放慢，所以請背景執行緒每秒敲一下
+try { new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000)']))).onmessage = care; } catch { setInterval(care, 1000); }
+$('mini').onclick = e => { const b = e.target.closest('button'); if (b) act[b.dataset.a](); };
+
 /* ---------- 子母畫面：把甜點和時間整個搬到一個永遠在最上層的小視窗，關掉再搬回來 ---------- */
-const STAGE = ['disc', 'shade', 'dough', 'clock', 'flakes'];
+const STAGE = ['disc', 'shade', 'dough', 'clock', 'flakes', 'say', 'mini'];
 const mirror = () => { const b = stage.document.body, d = document.body; b.className = d.className.replace(/\bout\b/, '') + ' pip'; b.dataset.look = d.dataset.look; b.style.backgroundColor = d.style.backgroundColor; };
 new MutationObserver(() => { if (stage !== window) mirror(); }).observe(document.body, {attributes: true});
 let pipBusy = false;
@@ -1383,7 +1518,7 @@ async function togglePip() {
   if (pipBusy) return;
   pipBusy = true;
   try {
-    const w = await documentPictureInPicture.requestWindow({width: 320, height: 320}), home = document.createComment('');
+    const w = await documentPictureInPicture.requestWindow({width: 280, height: 280, disallowReturnToOpener: true}), home = document.createComment('');
     $('disc').before(home); w.document.title = '陪伴中'; w.document.documentElement.lang = 'zh-Hant';
     for (const c of document.querySelectorAll('style')) w.document.head.append(w.document.importNode(c, true));
     STAGE.forEach(id => w.document.body.append($(id)));
@@ -1401,42 +1536,59 @@ $('pip').hidden = !window.documentPictureInPicture;
 /* ---------- 按鈕、全螢幕、螢幕不休眠 ---------- */
 const toggle = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 const dlg = $('dlg'), two = n => String(n).padStart(2, '0');
-function openSet() {
-  const d = new Date(Date.now() + 3600e3);
-  $('at').value = two(d.getHours()) + ':' + two(d.getMinutes()); $('err').textContent = ''; dlg.showModal(); $('mm').select();
+let kind = 'len', HM = [0, 25];                     // kind：len 倒數多久，at 幾點出爐
+const clockText = t => { const d = new Date(t); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
+const endAt = () => {
+  if (kind === 'len') return Date.now() + (HM[0] * 60 + HM[1]) * 60e3;
+  const d = new Date(); d.setHours(HM[0], HM[1], 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return +d;      // 已經過了就當作明天
+};
+function showSet(typing) {
+  if (!typing) { $('hh').value = two(HM[0]); $('mm').value = two(HM[1]); }
+  const end = endAt(), min = Math.round((end - Date.now()) / 60e3), none = kind === 'len' && !min, tomorrow = new Date(end).getDate() !== new Date().getDate();
+  $('when').textContent = none ? '至少 1 分鐘' : kind === 'len' ? `${tomorrow ? '明天 ' : ''}${clockText(end)} 出爐` : `${tomorrow ? '明天，' : ''}還有 ${min >= 60 ? (min / 60 | 0) + ' 小時 ' : ''}${min % 60 || min < 60 ? min % 60 + ' 分鐘' : ''}`;
+  $('go').disabled = none;
 }
-const startIn = ms => {
-  if (!(ms >= 60e3)) { $('err').textContent = '至少要 1 分鐘'; return; }
-  unlock(); dlg.close(); startCustom(Date.now() + ms);
-};
-$('fLen').onsubmit = e => { e.preventDefault(); startIn((+$('hh').value * 60 + +$('mm').value) * 60e3); };
-$('fAt').onsubmit = e => {
-  e.preventDefault();
-  const [h, m] = $('at').value.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0);
-  if (d <= Date.now()) d.setDate(d.getDate() + 1);           // 已經過了就當作明天
-  startIn(d - Date.now());
-};
-$('quick').onclick = e => { if (e.target.dataset.m) startIn(e.target.dataset.m * 60e3); };
-$('ny').onclick = () => { unlock(); dlg.close(); newYear(); };
+function setKind(v) {
+  kind = v; pick('kinds', v); const half = Math.ceil((Date.now() + 60e3) / 1800e3) * 1800e3;      // 半點與整點，台灣時區剛好對齊
+  const list = v === 'len' ? [[0, 5], [0, 10], [0, 30], [1, 0]] : [0, 1, 2, 3].map(i => { const d = new Date(half + i * 1800e3); return [d.getHours(), d.getMinutes()]; });
+  HM = v === 'len' ? [0, 25] : list[1].slice();
+  [...$('quick').children].forEach((b, i) => { b.textContent = v === 'len' ? ['5 分鐘', '10 分鐘', '30 分鐘', '1 小時'][i] : list[i].map(two).join(':'); b.onclick = () => { HM = list[i].slice(); showSet(); }; });
+  showSet();
+}
+function bump(u, d) {                              // 分鐘一次 5 分，對齊到 5 的倍數
+  if (u === 'h') HM[0] = (HM[0] + d + 24) % 24; else HM[1] = ((d > 0 ? Math.floor(HM[1] / 5) + 1 : Math.ceil(HM[1] / 5) - 1) * 5 + 60) % 60;
+  showSet();
+}
+function openSet() { setKind('len'); dlg.showModal(); $('mm').focus(); $('mm').select(); }
+$('kinds').onclick = e => { if (e.target.dataset.v) setKind(e.target.dataset.v); };
+$('wheel').onclick = e => { const b = e.target.dataset; if (b.u) bump(b.u, +b.d); };
+[['hh', 23, 'h'], ['mm', 59, 'm']].forEach(([id, max, u], i) => {
+  const el = $(id); let roll = 0;
+  el.onfocus = () => el.select(); el.onblur = () => showSet();
+  el.oninput = () => { el.value = el.value.replace(/\D/g, ''); HM[i] = Math.min(max, +el.value || 0); showSet(true); if (!i && el.value.length === 2) $('mm').focus(); };
+  el.onkeydown = e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bump(u, e.key === 'ArrowUp' ? 1 : -1); el.select(); } };
+  el.onwheel = e => { e.preventDefault(); roll += e.deltaY; if (Math.abs(roll) > 30) { bump(u, roll < 0 ? 1 : -1); roll = 0; } };
+});
+$('setForm').onsubmit = e => { e.preventDefault(); showSet(); if ($('go').disabled) return; unlock(); dlg.close(); pomo = null; dropAsk(); palLabel(); startCustom(endAt()); };
 $('cancel').onclick = () => dlg.close();
 function panel(open = $('panel').hidden) { $('panel').hidden = !open; $('more').setAttribute('aria-expanded', open); wake(); }
 $('ears').onclick = e => { const v = e.target.dataset.v; if (v === undefined || v === (mic?.kind || '')) return; v ? flipEar(v) : closeMic(); };
 $('moods').onclick = e => { if (e.target.dataset.v !== undefined) setMood(e.target.dataset.v); };
 $('jumps').onclick = e => { if (e.target.dataset.v !== undefined) setJumps(e.target.dataset.v); };
 $('leads').onclick = e => { if (e.target.dataset.tap !== undefined) return tapBeat(e.timeStamp); const v = e.target.dataset.v; if (v !== undefined) setLead(+v && mic ? leadAt() + +v : 0); };
-const setTab = v => { pick('tabs', v); for (const id of ['room', 'music']) $(id).classList.toggle('on', id === v); };
+const setTab = v => { pick('tabs', v); for (const id of ['pal', 'room', 'music']) $(id).classList.toggle('on', id === v); };
 $('tabs').onclick = e => { if (e.target.dataset.v) setTab(e.target.dataset.v); };
 $('breads').onclick = e => { if (e.target.dataset.v) setBread(+e.target.dataset.v); };
 $('looks').onclick = e => { const b = e.target.closest('button'); if (b) chooseLook(b.dataset.v); };
 $('views').onclick = e => { if (e.target.dataset.v) setView(e.target.dataset.v); };
 $('ovens').onclick = e => { const v = e.target.dataset.v; if (v !== undefined && !!v !== ovenOn) { flipOven(); labels(); } };
 cv.addEventListener('pointerdown', () => { if (!$('panel').hidden) panel(false); });
-const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: () => { panel(false); openSet(); }, full: toggle, pip: togglePip, snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
+const act = {more: () => panel(), ear: () => mic ? closeMic() : flipEar(localStorage.ear === 'mic' ? 'mic' : 'sys'), bread: nextBread, mood: nextMood, sys: () => flipEar('sys'), mic: () => flipEar('mic'), set: () => { panel(false); openSet(); }, full: toggle, pip: togglePip, pomo: () => startPomo(pomo ? 0 : +localStorage.pomo || 25), snd: unlock, oven: flipOven, look: () => { chooseLook(LOOK_IDS[(LOOK_IDS.indexOf(look) + 1) % LOOK_IDS.length]); note(`風格：${L.name}`); }, view: () => setView(clockOn ? 'count' : 'clock'), demo: () => { unlock(); panel(false); rehearse(); }};
 for (const id in act) if ($(id)) $(id).onclick = e => { act[id](); if (e.detail) $(id).blur(); };
 function onKey(e, small) {                         // small：在子母畫面裡按的，只留用得到的幾個
-  if (dlg.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view', p: 'look', w: 'pip'}[e.key.toLowerCase()];
-  if (small && id && !'bgkpw'.includes(e.key.toLowerCase())) return;
+  if (dlg.open || e.target.id === 'name' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  const id = {f: 'full', o: 'oven', d: 'demo', t: 'set', m: 'mic', c: 'sys', b: 'bread', g: 'mood', s: 'more', k: 'view', p: 'look', w: 'pip', r: 'pomo'}[e.key.toLowerCase()];
+  if (small && id && !'bgpwr'.includes(e.key.toLowerCase())) return;
   if (e.key === ' ' && (mic || e.target === document.body)) { e.preventDefault(); tapBeat(small ? performance.now() : e.timeStamp); }
   if (mic && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); setLead(leadAt() + (e.key === 'ArrowRight' ? 1 : -1)); }
   if (mic && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setSens(e.key === 'ArrowUp' ? 1 : -1); }
@@ -1455,7 +1607,7 @@ addEventListener('pointermove', wake); addEventListener('pointerdown', wake); wa
 const stayOn = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {}); };
 document.addEventListener('visibilitychange', stayOn); addEventListener('pointerdown', stayOn); stayOn();
 
-setLook(look); setTab('room'); breadLabel(); labels(); micLabel(); moodLabel(); viewLabel(); setInterval(tick, 100); loop();
+setLook(look); setTab('pal'); breadLabel(); palLabel(); labels(); micLabel(); moodLabel(); viewLabel(); setInterval(tick, 100); loop();
 </script>
 </body>
 </html>
