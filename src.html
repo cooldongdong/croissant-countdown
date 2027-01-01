@@ -59,7 +59,7 @@ body.final #note{opacity:0}
 #panel{position:fixed;right:clamp(12px,3vw,52px);top:calc(clamp(18px,3vw,52px) + clamp(17px,2vw,40px)*1.35 + 20px);width:348px;max-width:calc(100vw - 24px);padding:22px;border-radius:26px;background:var(--ink);color:var(--blue);z-index:1}
 #panel[hidden],body.final #panel{display:none}
 #panel h2{margin:0 0 8px;font-size:15px;line-height:1.4}
-#bpm,#leadNow{float:right;font-variant-numeric:tabular-nums}
+#bpm,#leadNow,#deaf{float:right;font-variant-numeric:tabular-nums}
 #panel .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-bottom:18px;border-radius:16px;background:#1b3fd61c}
 #panel button{height:42px;padding:0;border:0;border-radius:12px;font:inherit;font-size:16px;white-space:nowrap;color:var(--blue);background:none;cursor:pointer}
 #panel button:hover{background:#1b3fd61c}
@@ -113,7 +113,7 @@ body:not(.awake) #dough{cursor:none}
 <button id="full" title="全螢幕（F）">全螢幕</button>
 </div>
 <section id="panel" aria-label="設定" hidden>
-<h2>聽哪裡的音樂</h2>
+<h2>聽哪裡的音樂<span id="deaf"></span></h2>
 <div class="seg" id="ears"><button data-v="">不聽</button><button data-v="sys" title="電腦正在播的聲音（C）">電腦</button><button data-v="mic" title="用麥克風聽現場（M）">現場</button></div>
 <h2>曲風</h2>
 <div class="seg" id="moods" title="切換（G）"></div>
@@ -933,18 +933,45 @@ async function openSys() {
   if (!stream.getAudioTracks().length) { stream.getTracks().forEach(t => t.stop()); throw new DOMException('', 'NoAudio'); }
   return stream;
 }
+/* 分析用自己的音訊環境，不接喇叭也不接耳機：換成藍牙、輸出裝置卡住或改變取樣率，都不影響抓拍 */
+function hearing(stream) {
+  let ear; try { ear = new AudioContext({sampleRate: 48000, sinkId: {type: 'none'}}); } catch { ear = new AudioContext(); }
+  const src = ear.createMediaStreamSource(new MediaStream(stream.getAudioTracks())), an = ear.createAnalyser();
+  an.fftSize = 1024; an.smoothingTimeConstant = 0; src.connect(an); ear.resume();
+  return {ear, src, an};
+}
+/* 收不到聲音就講出來，不要只是站著不動 */
+function checkHearing(now) {
+  let top = -200; for (let i = 1; i < 200; i++) top = Math.max(top, mic.data[i]);
+  const sum = mic.data[3] + mic.data[20] + mic.data[60];                   // 完全沒變化，代表卡住了
+  if (top > -95 && sum !== mic.sum) mic.heardAt = now;
+  mic.sum = sum;
+  const deaf = now - mic.heardAt > 5000;
+  if (deaf === mic.deaf) return;
+  mic.deaf = deaf; $('deaf').textContent = deaf ? '沒收到聲音' : '';
+  if (!deaf) $('note').classList.remove('on');
+  if (deaf) note(mic.kind === 'sys' ? '沒收到電腦的聲音，按 C 兩次重新選來源' : '麥克風沒收到聲音', 8000);
+}
+navigator.mediaDevices?.addEventListener('devicechange', () => {           // 接上或拔掉耳機：重新接一次
+  if (!mic) return;
+  mic.src.disconnect(); mic.ear.close(); Object.assign(mic, hearing(mic.stream));
+});
+async function wearing() {                                                // 戴耳機時，麥克風聽不到耳機裡的音樂
+  const out = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'audiooutput');
+  return /airpods|headphone|headset|earphone|buds|bluetooth|耳機|耳机|藍牙|蓝牙/i.test(out?.label || '');
+}
 async function flipEar(kind) {
   if (micBusy) return;
   if (mic) { const same = mic.kind === kind; closeMic(); if (same) return; }
   micBusy = true; unlock();
   try {
     const stream = await (kind === 'sys' ? openSys() : openMic());
-    const src = ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks())), an = ac.createAnalyser();
-    an.fftSize = 1024; an.smoothingTimeConstant = 0; src.connect(an);
+    const {ear, src, an} = hearing(stream);
     lead = +(localStorage[LEAD_KEY[kind]] ?? LEAD_DEFAULT[kind]); lead = LEAD_DEFAULT[kind] + Math.min(15, Math.max(-11, Math.round((lead - LEAD_DEFAULT[kind]) / LEAD_STEP) || 0)) * LEAD_STEP;
-    mic = {kind, stream, src, an, data: new Float32Array(an.frequencyBinCount), beat: beatTracker(ac.sampleRate / an.fftSize), sense: moodSense(ac.sampleRate / an.fftSize, MOOD_W[kind]), since: performance.now(), last: 0, sure: false, bpm: 0};
+    mic = {kind, stream, ear, src, an, heardAt: performance.now(), deaf: false, data: new Float32Array(an.frequencyBinCount), beat: beatTracker(ear.sampleRate / an.fftSize), sense: moodSense(ear.sampleRate / an.fftSize, MOOD_W[kind]), since: performance.now(), last: 0, sure: false, bpm: 0};
     const mine = mic; stream.getTracks().forEach(t => t.onended = () => { if (mic === mine) closeMic(); });
     localStorage.ear = kind; note(kind === 'sys' ? '正在聽電腦的聲音' : '正在聽現場的聲音');
+    if (kind === 'mic' && await wearing()) note('你戴著耳機，麥克風聽不到音樂，請改選「電腦」', 8000);
   } catch (e) {
     note(e.name === 'NoAudio' ? '沒有勾到「分享音訊」' : kind === 'sys' ? (e.name === 'NotAllowedError' ? '沒有選來源，或沒有權限' : e.name === 'NotReadableError' ? '要到系統設定允許 Chrome 錄製螢幕與聲音' : '這個瀏覽器聽不到電腦聲音')
       : e.name === 'NotAllowedError' ? '瀏覽器沒有允許麥克風' : e.name === 'NotFoundError' ? '找不到麥克風' : '麥克風打不開');
@@ -953,11 +980,11 @@ async function flipEar(kind) {
 }
 function closeMic() {
   if (!mic) return;
-  mic.stream.getTracks().forEach(t => t.stop()); mic.src.disconnect(); mic = null; micLabel(); moodLabel();
+  mic.stream.getTracks().forEach(t => t.stop()); mic.src.disconnect(); mic.ear.close(); mic = null; micLabel(); moodLabel();
 }
-function note(text) { $('note').textContent = text; $('note').classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => $('note').classList.remove('on'), 3000); }
+function note(text, ms = 3000) { $('note').textContent = text; $('note').classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => $('note').classList.remove('on'), ms); }
 function micLabel() {
-  document.body.classList.toggle('ear', !!mic); $('ear').setAttribute('aria-pressed', !!mic); pick('ears', mic?.kind || ''); leadLabel();
+  document.body.classList.toggle('ear', !!mic); $('ear').setAttribute('aria-pressed', !!mic); pick('ears', mic?.kind || ''); leadLabel(); if (!mic) $('deaf').textContent = '';
 }
 /* 提早或延後：0 就是預設值，一格 15 毫秒 */
 const LEAD_STEP = .015, leadAt = () => Math.round((lead - LEAD_DEFAULT[mic.kind]) / LEAD_STEP);
@@ -973,6 +1000,7 @@ function listen(now) {
   if (!mic || now - mic.last < 12 || now - mic.since < 250) return;      // 最開頭的緩衝還是空的
   mic.last = now;
   mic.an.getFloatFrequencyData(mic.data);
+  checkHearing(now);
   const power = mic.beat.push(mic.data, now / 1000, lead, sens), before = mic.sense.mood;
   mic.sense.push(mic.data, now / 1000, power, mic.beat);
   if (mic.sense.mood !== before) moodLabel();
@@ -1053,6 +1081,16 @@ function moodLabel() {                             // 自動的時候，用外�
 }
 const STILL = {on: 0, pop: 0, hop: 0, yaw: 0, nod: 0, roll: 0, sq: 0, x: 0, trio: 0, air: 0};
 const stride = () => 4 / jumps(moodNow(), mic.beat.period), smooth = {B: 0, out: null, gap: null, at: -1e9};
+/* 倒數結束又沒在聽音樂：自己打拍子跳，每 8 小節換一種感覺 */
+let soloAt = 0, soloLast = -1e9;
+function solo(now) {
+  if (now - soloLast > 500) soloAt = now;
+  soloLast = now;
+  const beat = (now - soloAt) / 500, mood = moodLock || MOOD_IDS[(Math.floor(beat / 32) + 2) % 4], n = 4 / jumps(mood, .5), B = beat / n, w = Math.min(1, beat / 4);
+  const o = dance(B, .7 * Math.exp(-(B % 1) * n * 3.5), Math.sin(Math.PI * (B % 1)), .4, mood, .6, n > 2 ? 4 : 8);
+  for (const k in o) o[k] *= w;
+  return o;
+}
 function groove(now) {
   if (calm || finalN) return STILL;
   const m = (Date.now() - to) / 1000;
@@ -1063,7 +1101,7 @@ function groove(now) {
     if (f < 1) for (const k in o) o[k] *= f;
     return o;
   }
-  if (!mic) return STILL;
+  if (!mic) return done ? solo(now) : STILL;
   const b = mic.beat, since = (now - hitAt) / 1000, d = hitPow * Math.exp(-since * 7), sync = b.locked && b.period;
   if (!sync && since > 2.5) return STILL;          // 沒音樂就回到慢慢飄
   const mood = moodNow(), n = sync ? stride() : 1, ph = sync ? Math.min(1, Math.max(0, 1 - (b.next - now / 1000 - lead) / b.period)) : Math.min(1, since / .45);
