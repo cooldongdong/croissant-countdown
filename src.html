@@ -446,17 +446,34 @@ function draw(now) {
   one(big, a, b, (mini * 1.25 + (size - mini * 1.25) * g) * (1 - .38 * live.trio), live.x, ringPos(0)[1] + (home - ringPos(0)[1]) * g, live.roll, live.sq);
 }
 
-/* ---------- 出爐時的酥皮屑 ---------- */
+/* ---------- 掉下來的屑：每一種麵包不一樣 ---------- */
 const fc = $('flakes'), fx = fc.getContext('2d'); let bits = [];
+const poly = (...p) => { fx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) fx.lineTo(p[i], p[i + 1]); fx.closePath(); };
+const SHAPE = {                                    // s：大小，k：每一片自己的形狀
+  flake: s => { fx.moveTo(-s, 0); fx.quadraticCurveTo(0, -s * 1.1, s, 0); fx.quadraticCurveTo(0, -s * .15, -s, 0); },       // 彎彎的酥皮
+  shard: (s, k) => poly(-s, s * .3 * k, -s * .2, -s * (.3 + .4 * k), s * .9, -s * .15, s * .3, s * .5),                     // 有稜有角的硬皮
+  cube: s => fx.roundRect(-s * .55, -s * .5, s * 1.1, s, s * .28),                                                         // 鬆軟的小方塊
+  rod: s => fx.roundRect(-s * .8, -s * .2, s * 1.6, s * .4, s * .2),                                                       // 彩色糖粒
+  lump: (s, k) => poly(-s * .7, -s * .1, -s * .3, -s * .6 * (.6 + k), s * .4, -s * .5, s * .7, s * .1 * k, s * .2, s * .6, -s * .5, s * .4),     // 一顆顆的酥粒
+  dust: s => fx.arc(0, 0, s * .2, 0, 6.3),                                                                                 // 麵粉
+  sugar: s => fx.rect(-s * .17, -s * .17, s * .34, s * .34)                                                                // 砂糖
+};
+const CRUMBS = [                                   // 照 BREADS 的順序：[形狀, 比例, 顏色]
+  [['flake', 1, ['#c9701c', '#e2952f', '#8f3f10', '#f0b24a']]],
+  [['shard', .55, ['#b8651d', '#8f4512', '#d98d36']], ['dust', .45, ['#fffaf0', '#fff3cf']]],
+  [['cube', 1, ['#fff0c9', '#f5d99a', '#fff7e0', '#a8571a']]],
+  [['rod', 1, ['#ff6b9d', '#fff6d6', '#39b8ff', '#58c96b', '#ff9a2e', '#8d5cf0']]],
+  [['lump', .6, ['#ffcf4d', '#f0a62c', '#d98324']], ['sugar', .4, ['#fffdf5', '#fff0c0']]]
+];
 function burst(x, y, n, power) {
   if (calm) return;
   if (fc.width !== innerWidth || fc.height !== innerHeight) { fc.width = innerWidth; fc.height = innerHeight; }
-  const m = Math.max(innerWidth, innerHeight), big = power === 1;
-  const cols = ['#c9701c', '#e2952f', '#8f3f10', '#f0b24a', big ? '#1b3fd6' : '#ffd84a'];
+  const m = Math.max(innerWidth, innerHeight), big = power === 1, kinds = CRUMBS[bread];
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283, v = (.15 + Math.random() * .75) * m * power, r0 = m * (big ? .12 : .02);
-    bits.push({x: x + Math.cos(a) * r0, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - m * .28 * power,
-      r: Math.random() * 6.28, w: (Math.random() - .5) * 9, s: m * (.006 + Math.random() * .013), c: cols[Math.random() * 5 | 0], f: Math.random() * 6});
+    const [kind, , cols] = kinds[1] && Math.random() > kinds[0][1] ? kinds[1] : kinds[0];
+    bits.push({x: x + Math.cos(a) * r0, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - m * .28 * power, draw: SHAPE[kind], k: Math.random(),
+      r: Math.random() * 6.28, w: (Math.random() - .5) * 9, s: m * (.006 + Math.random() * .013), c: cols[Math.random() * cols.length | 0], f: Math.random() * 6});
   }
 }
 function flakeStep(dt) {
@@ -466,10 +483,8 @@ function flakeStep(dt) {
   for (const b of bits) {
     b.vx *= 1 - 1.1 * dt; b.vy = b.vy * (1 - 1.1 * dt) + g * dt;
     b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.w * dt; b.f += dt * 6;
-    fx.save(); fx.translate(b.x, b.y); fx.rotate(b.r); fx.scale(1, .35 + .65 * Math.abs(Math.sin(b.f)));
-    fx.fillStyle = b.c; fx.beginPath();                // 彎彎的一小片
-    fx.moveTo(-b.s, 0); fx.quadraticCurveTo(0, -b.s * 1.1, b.s, 0); fx.quadraticCurveTo(0, -b.s * .15, -b.s, 0);
-    fx.fill(); fx.restore();
+    fx.save(); fx.translate(b.x, b.y); fx.rotate(b.r); if (b.draw === SHAPE.flake || b.draw === SHAPE.shard) fx.scale(1, .35 + .65 * Math.abs(Math.sin(b.f)));
+    fx.fillStyle = b.c; fx.beginPath(); b.draw(b.s, b.k); fx.fill(); fx.restore();
   }
   bits = bits.filter(b => b.y < fc.height + 60);
   if (!bits.length) fx.clearRect(0, 0, fc.width, fc.height);
